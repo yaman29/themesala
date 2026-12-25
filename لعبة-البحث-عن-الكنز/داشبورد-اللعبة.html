@@ -175,6 +175,7 @@ function load() {
 //   cfg الإعدادات، run اللعبة والوقت، team0..2 مرحلة كل فريق، lock0..2 الانتظار بعد الغلط
 // كل فريق له مستند لحاله عشان جهازين يكتبون بنفس الوقت وما يمسح واحد شغل الثاني.
 // mode: wait نتصل | live متزامن | local هذا الجهاز بس
+let skew = 0; const now = () => Date.now() + skew; // وقت الخادم، عشان فرق ساعات الأجهزة ما يأثر
 let mode = 'wait', why = '', db = null, last = {}, pend = {}, busy = {}, late = 0, cached = false, cfgTimer = 0, drawn = '', seen = {};
 const int = (x, a, b, d) => Number.isFinite(x) ? Math.min(b, Math.max(a, Math.round(x))) : d;
 const txt = (x, d) => typeof x === 'string' && x.trim() ? x.slice(0, 24) : d;
@@ -193,14 +194,14 @@ function saveCfg() {
   pend.cfg = () => cleanCfg(S.cfg); clearTimeout(cfgTimer); cfgTimer = setTimeout(() => put('cfg', () => cleanCfg(S.cfg)), 350);
 }
 function saveStep(i, up) {
-  const run = S.game.id, step = S.game.step[i], at = S.game.at[i] = Date.now(); // at: متى وصلوا، ومنه نوقف الوقت عند الفوز
+  const run = S.game.id, step = S.game.step[i], at = S.game.at[i] = now(); // at: متى وصلوا، ومنه نوقف الوقت عند الفوز
   put('team' + i, async () => {
     // عند الحل: لو جهاز ثاني سبقنا لمرحلة أبعد ما نرجّع الفريق ورا
     if (up) { const x = await db.doc('game/team' + i).get(), d = x.exists && x.data(); if (d && d.run === run && d.step >= step) return null; }
     return { run, step, at };
   });
 }
-function saveLock(i, secs) { const d = { run: S.game.id, until: secs ? Date.now() + secs * 1000 : 0, secs }; S.game.lock[i] = d.until; seen[i] = d.run + d.until; put('lock' + i, () => d); }
+function saveLock(i, secs) { const d = { run: S.game.id, until: secs ? now() + secs * 1000 : 0, secs }; S.game.lock[i] = d.until; seen[i] = d.run + d.until; put('lock' + i, () => d); }
 
 const DEAD = ['invalid_argument', 'revoked', 'not_granted', 'capability_disabled', 'capability_removed', 'transform_error', 'quota_exceeded'];
 async function flush(path) {
@@ -231,7 +232,7 @@ function apply() {
     if (pend['lock' + i]) return; const d = last['lock' + i];
     if (!d || d.run !== g.id) { g.lock[i] = 0; return; }
     // محسوبة مرة وحدة، ومحدودة بالمدة نفسها لو ساعات الأجهزة مختلفة
-    if (seen[i] !== d.run + d.until) { seen[i] = d.run + d.until; g.lock[i] = Math.min(int(d.until, 0, 9e15, 0), Date.now() + int(d.secs, 0, 120, 0) * 1000); }
+    if (seen[i] !== d.run + d.until) { seen[i] = d.run + d.until; g.lock[i] = Math.min(int(d.until, 0, 9e15, 0), now() + int(d.secs, 0, 120, 0) * 1000); }
   });
   if (view.v === 'wait') return;
   const inGame = ['team', 'final', 'win'].includes(view.v);
@@ -242,7 +243,41 @@ function apply() {
 }
 function goLocal(reason) { if (mode === 'local') return; const was = mode; mode = 'local'; why = reason; pend = {}; if (was === 'wait') { load(); go({ v: 'home' }); } else { keep(); draw(); } }
 
+// نسخة الموقع المستقل: كل جهاز عنده كل المستندات، ويتبادلها مع /api/state. الأحدث يفوز، واللي ينقص الخادم ينرسل له مرة ثانية.
+function webDb(url) {
+  const LS = 'kanz-docs', me = Math.random().toString(36).slice(2, 10); let docs = {}, srv = {}, cb = null, busy = false, soon = false, timer = 0, ok = false, shown = '', best = 1e9, bestAt = 0;
+  try { docs = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) {}
+  const newer = (a, b) => !b || a.v > b.v || (a.v === b.v && a.by > b.by);
+  const emit = () => {
+    const key = ok + JSON.stringify(docs); if (!cb || key === shown) return; shown = key;
+    try { localStorage.setItem(LS, JSON.stringify(docs)); } catch (e) {}
+    cb({ metadata: { fromCache: !ok }, docs: Object.entries(docs).map(([id, x]) => ({ id, data: () => x.d })) });
+  };
+  async function sync() {
+    clearTimeout(timer); if (busy) { soon = true; return; } busy = true; soon = false;
+    const send = Object.fromEntries(Object.entries(docs).filter(([k, x]) => newer(x, srv[k]))), t0 = Date.now(), stop = new AbortController(), cut = setTimeout(() => stop.abort(), 8000);
+    try {
+      const q = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ docs: send }), signal: stop.signal, cache: 'no-store' });
+      if (!q.ok) throw Error(q.status);
+      const x = await q.json(), t1 = Date.now(); if (!x || typeof x.docs !== 'object') throw Error('bad');
+      if (t1 - t0 < best || t1 - bestAt > 6e5) { best = t1 - t0; bestAt = t1; skew = Math.round(x.now - (t0 + t1) / 2); }
+      srv = x.docs; for (const [k, d] of Object.entries(srv)) if (newer(d, docs[k])) docs[k] = d;
+      ok = true; if (Object.entries(docs).some(([k, d]) => newer(d, srv[k]))) soon = true;
+    } catch (e) { ok = false; }
+    clearTimeout(cut); busy = false; emit();
+    timer = setTimeout(sync, soon ? 80 : !ok ? 2000 : document.hidden ? 6000 : 1200);
+  }
+  addEventListener('online', sync); document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+  return {
+    doc: p => { const k = p.split('/')[1]; return {
+      get: async () => ({ exists: !!docs[k], data: () => docs[k] && docs[k].d }),
+      set: async d => { docs[k] = { d, v: Math.max(now(), (docs[k] ? docs[k].v : 0) + 1), by: me }; emit(); sync(); } }; },
+    collection: () => ({ onSnapshot: f => { cb = f; sync(); } }),
+  };
+}
+
 function connect() {
+  if (window.KANZ_API) { setTimeout(() => { if (mode === 'wait') { view.slow = true; draw(); } }, 12000); db = webDb(window.KANZ_API); return listen(); }
   const c = window.claude;
   if (!c || typeof c.use !== 'function') return goLocal('file');
   setTimeout(() => { if (mode === 'wait') { view.slow = true; draw(); } }, 12000);
@@ -269,7 +304,7 @@ function listen() {
   }, e => { if (e && e.code === 'unavailable') setTimeout(listen, 2500); else goLocal('denied'); });
 }
 const weak = () => mode === 'live' && (cached || navigator.onLine === false || (late && Date.now() - late > 4000));
-const STATUS = () => mode === 'wait' ? ['', 'نتصل بباقي الأجهزة'] : mode === 'live' ? (weak() ? ['bad', 'النت ضعيف، نحفظ أول ما يرجع'] : ['ok', 'متزامن مع كل الأجهزة']) : why === 'denied' ? ['bad', 'غير متزامن: افتح الصفحة بحساب صاحب اللعبة'] : ['', 'هذا الجهاز بس'];
+const STATUS = () => mode === 'wait' ? ['', 'نتصل بباقي الأجهزة'] : mode === 'live' ? (weak() ? ['bad', 'النت ضعيف، نحفظ أول ما يرجع'] : ['ok', 'متزامن مع كل الأجهزة']) : why === 'solo' ? ['bad', 'غير متزامن: حدّث الصفحة لما يرجع النت'] : why === 'denied' ? ['bad', 'غير متزامن: افتح الصفحة بحساب صاحب اللعبة'] : ['', 'هذا الجهاز بس'];
 
 // توحيد الكتابة: المسافات والهمزات والتاء المربوطة والتشكيل و«ال» والأرقام العربية ما تفرق
 const flat = s => String(s).normalize('NFKC').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
@@ -288,11 +323,11 @@ function right(ti, step, val) {
 
 // الوقت محسوب من ساعة الجهاز، فتحديث الصفحة ما يضيّعه
 const won = () => S.game.step.every(x => x >= N);
-const used = () => S.game.used + (S.game.startedAt ? Math.max(0, (won() ? Math.max(...S.game.at) : Date.now()) - S.game.startedAt) : 0);
+const used = () => S.game.used + (S.game.startedAt ? Math.max(0, (won() ? Math.max(...S.game.at) : now()) - S.game.startedAt) : 0);
 const fmt = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 const left = () => S.cfg.mins * 60000 - used();
 const running = () => !!S.game.startedAt && !won();
-function start() { if (!running() && !won()) { S.game.startedAt = Date.now(); saveRun(); } }
+function start() { if (!running() && !won()) { S.game.startedAt = now(); saveRun(); } }
 function pause() { if (running()) { S.game.used = used(); S.game.startedAt = 0; saveRun(); } }
 
 let ac;
@@ -355,7 +390,7 @@ const V = {
       <div class="row"><label for="sound">الأصوات</label><input id="sound" data-chk="sound" type="checkbox" ${c.sound ? 'checked' : ''}></div></section>
     <section><h3>تقدم الأفرقة</h3><p>إذا علّق فريق، قدّمه مرحلة وعطه الورقة اللي بعدها.</p>${TEAMS.map((t, i) => `<div class="step"><span style="flex:1.4">${esc(c.names[i])}</span><button class="btn line" data-step="${i},-1" aria-label="رجّع مرحلة">−</button><b>${S.game.step[i]} من 4</b><button class="btn line" data-step="${i},1" aria-label="قدّم مرحلة">+</button></div>`).join('')}</section>
     <section><h3>الحلول</h3><details><summary>اعرض الحلول</summary>${TEAMS.map((t, i) => `<p><b>${esc(c.names[i])}:</b> ${t.word}، ${t.answer}، ${t.grille[3]}، ${t.friend}</p>`).join('')}</details></section></div>
-    <section><h3>الأجهزة</h3><p>${mode === 'live' ? 'هذا الجهاز متزامن. أي تغيير هنا يوصل لكل الأجهزة خلال لحظات.' : why === 'denied' ? 'هذا الجهاز مو متزامن. سجّل دخول في claude.ai بحساب صاحب اللعبة، أو بحساب أضافه صاحب اللعبة كمحرر (Editor)، وبعدها حدّث الصفحة.' : 'هذي نسخة تشتغل على هذا الجهاز بس. للمزامنة افتح رابط اللعبة في claude.ai.'}</p></section>
+    <section><h3>الأجهزة</h3><p>${mode === 'live' ? 'هذا الجهاز متزامن. أي تغيير هنا يوصل لكل الأجهزة خلال لحظات.' : why === 'solo' ? 'هذا الجهاز مو متزامن. حدّث الصفحة لما يرجع النت.' : why === 'denied' ? 'هذا الجهاز مو متزامن. سجّل دخول في claude.ai بحساب صاحب اللعبة، أو بحساب أضافه صاحب اللعبة كمحرر (Editor)، وبعدها حدّث الصفحة.' : 'هذي نسخة تشتغل على هذا الجهاز بس. للمزامنة افتح رابط اللعبة.'}</p></section>
     <section><h3>لعبة جديدة</h3><p>يرجع الوقت والتقدم للبداية، وتبقى الأسماء والإعدادات.</p><div class="acts"><button class="btn red" id="reset">${sure ? 'متأكد؟ اضغط مرة ثانية' : 'ابدأ لعبة جديدة'}</button></div></section></div>`;
   },
 };
@@ -401,7 +436,7 @@ function wrong(i) {
 function count(i) {
   const [m, b] = parts(i), end = S.game.lock[i]; if (!m || !b) return;
   if (!end) { if (b.disabled) { b.disabled = false; m.textContent = ''; } return; }
-  const s = Math.ceil((end - Date.now()) / 1000);
+  const s = Math.ceil((end - now()) / 1000);
   m.className = 'msg bad'; b.disabled = s > 0; m.textContent = s > 0 ? `مو صحيح. جرّبوا بعد ${s}` : 'جرّبوا مرة ثانية';
   if (s <= 0) S.game.lock[i] = 0;
 }
@@ -412,7 +447,7 @@ app.addEventListener('submit', e => {
   e.preventDefault();
   if (view.v === 'pin') { if ($('#pin').value === S.cfg.pin) go({ v: 'settings' }); else { const m = $('#msg'); m.className = 'msg bad'; m.textContent = 'الرمز غلط'; $('#pin').value = ''; } return; }
   const last = view.v === 'final', i = last ? +e.target.dataset.slot : view.i, k = S.game.step[i], x = last ? $('#d' + i) : $('#ans');
-  if (S.game.lock[i] > Date.now() || !x || !x.value.trim()) return;
+  if (S.game.lock[i] > now() || !x || !x.value.trim()) return;
   if (!right(i, k, x.value)) { x.value = ''; return wrong(i); }
   if (!used()) start();
   S.game.step[i]++; saveStep(i, true);
@@ -426,7 +461,7 @@ app.addEventListener('click', e => {
   else if (b.id === 'set') go({ v: 'pin' });
   else if (b.id === 'back') go({ v: 'home' });
   else if (b.id === 'final') go({ v: won() ? 'win' : 'final' });
-  else if (b.id === 'solo') goLocal('denied');
+  else if (b.id === 'solo') goLocal('solo');
   else if (b.id === 'hint') { const x = $('#ans'), v = x && x.value; view.hint = true; draw(); if (x) $('#ans').value = v; }
   else if (d.step) { const [i, n] = d.step.split(',').map(Number); S.game.step[i] = Math.min(N, Math.max(0, S.game.step[i] + n)); saveLock(i, 0); saveStep(i, false); draw(); }
   else if (b.id === 'reset') { if (!sure) { sure = true; draw(); } else { sure = false; S.game = newGame(); pend = {}; seen = {}; saveRun(); go({ v: 'home' }); } }

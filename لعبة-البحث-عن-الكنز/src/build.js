@@ -20,5 +20,8 @@ const base = [['Lalezar', 'lalezar-arabic-400-normal.woff2', 400, AR], ['Lalezar
     const html = fs.readFileSync(path.join(__dirname, 'dashboard.html'), 'utf8').replace('/*FONTS*/', () => base)
       .replace('/*DATA*/', () => fs.readFileSync(path.join(__dirname, 'data.js'), 'utf8').replace(/\nif \(typeof module[^\n]*/, ''));
     fs.writeFileSync(path.join(out, 'داشبورد-اللعبة.html'), html);
+    // نسخة الموقع المستقل (Vercel)
+    const pub = path.join(__dirname, 'web');
+    fs.writeFileSync(path.join(pub, 'index.html'), html.replace('<script>', () => "<script>window.KANZ_API = '/api/state';</script>\n<script>").replace('<meta name="viewport"', '<meta name="robots" content="noindex">\n<meta name="viewport"'));
   }
 })();

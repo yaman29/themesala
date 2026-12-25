@@ -1,0 +1,1 @@
+{ "name": "kanz-game", "private": true, "type": "module", "dependencies": { "@vercel/functions": "^4.0.8" }, "engines": { "node": "22.x" } }
