@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<title>لعبة الهروب</title>
+<meta name="claude:search" content="شاشة لعبة هروب عربية لثلاثة أفرقة. يختار الفريق جواله، ويكتب كلمة السر، فتظهر له الشاشة اسم الأستاذ الذي يسلمه اللغز التالي. فيها مؤقت وتلميحات وإعدادات لأسماء الأفرقة والأساتذة. شكلها جوالات قديمة على خلفية خضراء مصفرة. Escape room classroom game dashboard with timer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/*FONTS*/
+:root{color-scheme:light;--bg:#cddb74;--ink:#1c2410;--lcd:#dfe99a;--dim:#b7c65c;--gold:#ffb81c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg) radial-gradient(circle,#c1d066 1.6px,transparent 1.8px) 0 0/14px 14px;color:var(--ink);font:500 17px/1.5 Baloo,Tahoma,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Lalezar,Tahoma,sans-serif;font-weight:400;line-height:1.1;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;min-height:44px}
+:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+[hidden]{display:none!important}
+#app{min-height:100%;display:flex;flex-direction:column;gap:clamp(12px,2.2vh,24px);padding:clamp(12px,2vh,24px) max(4vw,16px);max-width:1240px;margin:auto}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font-size:clamp(28px,4vw,44px);flex:1}
+.clock{font:400 clamp(44px,7vw,84px)/1 Lalezar;direction:ltr;font-variant-numeric:tabular-nums;min-width:2.6em;text-align:center}
+.clock.low{color:#a11d14}
+.btn{background:var(--ink);color:var(--lcd);border-radius:14px;padding:8px 20px;font-weight:700}
+.btn.line{background:none;color:var(--ink);box-shadow:inset 0 0 0 3px var(--ink)}
+.btn.red{background:#a11d14;color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.phones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,4vw,56px);flex:1;align-items:center;justify-items:center}
+.phone{background:linear-gradient(100deg,color-mix(in srgb,var(--c) 82%,#fff),var(--c) 30%,color-mix(in srgb,var(--c) 78%,#000));border:4px solid var(--ink);border-radius:58px 58px 84px 84px;color:#fff;width:100%;max-width:290px;padding:18px 20px 30px;display:grid;gap:14px;box-shadow:0 14px 0 #9aab43;text-align:center;transition:transform .15s}
+button.phone:hover{transform:translateY(-6px)}
+.ear{width:64px;height:8px;border-radius:9px;background:var(--ink);margin:auto}
+.lcd{background:var(--lcd);color:var(--ink);border:4px solid var(--ink);border-radius:16px;padding:14px 10px;box-shadow:inset 0 5px 0 #c3d072;display:grid;gap:8px;justify-items:center;align-content:center}
+.phones .lcd{min-height:150px}
+.phones h2{font-size:clamp(22px,2.6vw,32px);overflow-wrap:anywhere}
+.dots{display:flex;gap:6px}.dots i{width:22px;height:14px;border:3px solid var(--ink);border-radius:4px}.dots i.on{background:var(--ink)}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;direction:ltr}
+.keys i{font:400 20px/1 Lalezar;background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:14px;height:clamp(28px,4.6vh,42px);display:grid;place-items:center}
+.last{background:var(--ink);color:var(--lcd);border-radius:22px;padding:14px 22px;display:flex;align-items:center;gap:16px;width:100%;text-align:start}
+.last svg{width:54px;flex:none}.last h2{font-size:clamp(22px,3vw,32px)}.last p{margin:0}
+.last.open{background:var(--gold);color:var(--ink)}
+.stage{flex:1;display:grid;place-items:center}
+.big{max-width:760px;border-radius:64px;padding:22px clamp(16px,4vw,40px) 34px}
+.big .lcd{padding:clamp(18px,4vh,40px) clamp(12px,3vw,32px);gap:16px;min-height:300px}
+.big h2{font-size:clamp(30px,5vw,50px)}.big p{margin:0;font-size:clamp(17px,2.2vw,22px);max-width:34em}
+.big .who{font:400 clamp(38px,8vw,78px)/1.1 Lalezar;overflow-wrap:anywhere}
+.big .item{background:var(--ink);color:var(--lcd);border-radius:12px;padding:6px 18px;font-weight:700;font-size:clamp(17px,2.4vw,24px)}
+.ans{width:min(100%,420px);height:76px;font:400 40px/1 Lalezar;text-align:center;background:#fff;border:4px solid var(--ink);border-radius:16px}
+.trio{display:flex;gap:14px;justify-content:center}.trio label{display:grid;gap:4px;font-weight:700;justify-items:center}.trio .ans{width:84px;padding:0}
+.soft{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.soft button{border:4px solid var(--ink);border-radius:99px;padding:6px 26px;font-weight:700;font-size:20px;background:#fff;color:var(--ink)}
+.soft .go{background:var(--gold)}
+.msg{font-weight:700;min-height:1.5em}.bad{color:#a11d14}
+.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-10px)}50%{transform:translateX(9px)}75%{transform:translateX(-6px)}}
+.win{position:relative;flex:1;display:grid;place-content:center;justify-items:center;text-align:center;gap:18px}
+.win h2{font-size:clamp(46px,11vw,130px)}.win p{margin:0;font-size:clamp(19px,2.8vw,28px);font-weight:700}
+.win svg{width:min(320px,60vw);overflow:visible}
+.lid{transform-origin:20px 78px;transition:transform .9s}.opened .lid{transform:rotate(-16deg) translateY(-16px)}
+.bit{position:fixed;top:-20px;width:12px;height:18px;animation:fall 4s linear infinite;pointer-events:none}@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.set{display:grid;gap:26px;padding-bottom:40px}.set section{border-top:4px solid var(--ink);padding-top:14px;display:grid;gap:12px;align-content:start}
+.set h3{font-size:26px}.set p{margin:0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px;align-items:center}
+.row.del{grid-template-columns:minmax(0,1fr) auto}
+.set input,.set select{width:100%;min-height:46px;font-size:17px;background:#fff;border:3px solid var(--ink);border-radius:12px;padding:4px 12px}
+.set input[type=checkbox]{width:28px;min-height:28px;height:28px;accent-color:var(--ink)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:26px 48px}
+.step{display:flex;gap:10px;align-items:center}.step .btn{padding:4px 18px;font-size:20px}.step b{flex:1;text-align:center}
+.acts{display:flex;gap:12px;flex-wrap:wrap}
+details{background:var(--lcd);border-radius:14px;padding:10px 16px}summary{cursor:pointer;font-weight:700;min-height:32px}
+@media(max-width:640px){.phones{grid-template-columns:1fr;gap:20px}.phones .phone{max-width:none;border-radius:34px;padding:12px 14px 16px;box-shadow:0 8px 0 #9aab43}.phones .keys{display:none}.phones .lcd{min-height:0}.big{border-radius:38px}.big .lcd{min-height:240px}.clock{order:3}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.bit{display:none}}
+</style></head><body><main id="app"></main>
+<script>
+/*DATA*/
+</script>
+<script>
+{
+const KEY = 'escape-room-v1', $ = s => document.querySelector(s), app = $('#app');
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const LAST = ITEMS.length - 1, N = 4;
+const spread = n => ITEMS.map((_, i) => i % n);
+const fresh = () => ({
+  cfg: { mins: 25, wait: 5, hints: true, sound: true, pin: '1234', names: TEAMS.map(t => t.name), teachers: ['الأستاذ 1', 'الأستاذ 2', 'الأستاذ 3'], who: spread(3) },
+  game: newGame(),
+});
+function newGame() { return { step: [0, 0, 0], hints: [0, 0, 0], won: false, used: 0, startedAt: 0 }; }
+let S = fresh(), view = { v: 'home' }, lock = [0, 0, 0, 0], sure = false;
+
+function load(d) {
+  try {
+    if (!d || !d.cfg) d = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (d && d.cfg && d.game) { const f = fresh(); S = { cfg: { ...f.cfg, ...d.cfg }, game: { ...f.game, ...d.game } }; }
+  } catch (e) {}
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+// توحيد الكتابة: الهمزات والتاء المربوطة والتشكيل و«ال» ما تفرق
+const norm = s => String(s).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^\u0621-\u064A0-9]/g, '').replace(/^ال(?=..)/, '');
+function right(ti, step, val) {
+  const t = TEAMS[ti], v = norm(val);
+  if (step === 0) return v === norm(t.word);
+  if (step === 1) return t.accept.some(a => norm(a) === v);
+  if (step === 2) return v === norm(t.grille[3]) || v === norm(t.grille.join(''));
+  return v === String(t.suspect);
+}
+const code = FINAL.order.map(id => String(TEAMS.find(t => t.id === id).suspect));
+const teacher = i => S.cfg.teachers[S.cfg.who[i]] || S.cfg.teachers[0];
+
+// الوقت محسوب من ساعة الجهاز، فتحديث الصفحة ما يضيّعه
+const used = () => S.game.used + (S.game.startedAt ? Date.now() - S.game.startedAt : 0);
+const fmt = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+const left = () => S.cfg.mins * 60000 - used();
+const running = () => !!S.game.startedAt;
+function start() { if (!running() && !S.game.won) { S.game.startedAt = Date.now(); save(); } }
+function pause() { if (running()) { S.game.used = used(); S.game.startedAt = 0; save(); } }
+
+let ac;
+function beep(...notes) {
+  if (!S.cfg.sound) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
+    notes.forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .13; o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(.07, t); g.gain.linearRampToValueAtTime(0, t + .12); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .13); });
+  } catch (e) {}
+}
+
+const chest = `<svg viewBox="0 0 200 170" stroke="#1c2410" stroke-width="6" stroke-linejoin="round"><path d="M34 84h132v20H34z" fill="#fff3b0"/><g class="lid"><path d="M20 82V58q0-38 38-38h84q38 0 38 38v24z" fill="#b5642a"/><path d="M52 21v61M148 21v61" stroke="#ffb81c" stroke-width="12"/></g><path d="M20 86h160v68H20z" fill="#96501f"/><path d="M52 86v68M148 86v68" stroke="#ffb81c" stroke-width="12"/><rect x="82" y="78" width="36" height="42" rx="7" fill="#ffb81c"/><path d="M100 94v12"/></svg>`;
+const top = (extra = '') => `<div class="top"><h1>لعبة الهروب</h1><div class="clock" id="clock" role="timer" aria-label="الوقت الباقي"></div>${extra}</div>`;
+
+const TITLES = ['رسالة الجوال', 'جواب الفزورة', 'كلمة البطاقة', 'رقم الفاعل'];
+const ASK = ['اكتبوا الكلمة اللي طلعت لكم من الجوال', 'فكّوا الرموز، واكتبوا جواب الفزورة', 'لفّوا البطاقة 4 مرات، واكتبوا آخر كلمة', 'اكتبوا الرقم اللي على قميص الفاعل'];
+
+const V = {
+  home() {
+    const done = S.game.step.filter(x => x >= N).length, open = done === 3;
+    return top(`<button class="btn" id="play">${running() ? 'إيقاف مؤقت' : used() ? 'كمّل' : 'ابدأ الوقت'}</button><button class="btn line" id="set">الإعدادات</button>`) +
+    `<div class="phones">${TEAMS.map((t, i) => { const k = S.game.step[i]; return `<button class="phone" data-team="${i}" style="--c:${t.color}"><span class="ear"></span><span class="lcd"><h2>${esc(S.cfg.names[i])}</h2><span class="dots" aria-label="${k} من 4">${[0, 1, 2, 3].map(x => `<i class="${x < k ? 'on' : ''}"></i>`).join('')}</span><span>${k >= N ? 'خلصتوا! انتظروا الباقين' : 'التحدي ' + (k + 1) + ': ' + TITLES[k]}</span></span><span class="keys" aria-hidden="true">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<i>${n}</i>`).join('')}</span></button>`; }).join('')}</div>
+    <button class="last ${open ? 'open' : ''}" id="final" ${open ? '' : 'disabled'}>${chest}<span><h2>الصندوق الأخير</h2><p>${open ? 'اجمعوا قصاصات الرسالة، وتعالوا كلكم افتحوه!' : `مقفل. ${done} من 3 أفرقة خلصوا`}</p></span></button>`;
+  },
+  team({ i, ok, hint }) {
+    const t = TEAMS[i], k = S.game.step[i], all = k >= N;
+    const wrap = (inner, soft) => top() + `<div class="stage"><div class="phone big" style="--c:${t.color}"><span class="ear"></span><div class="lcd" id="lcd">${inner}</div><div class="soft">${soft}</div></div></div>`;
+    const back = '<button id="back" type="button">رجوع للأفرقة</button>';
+    if (ok || all) return wrap(`<h2>${ok ? 'أحسنتم!' : 'خلصتوا كل التحديات!'}</h2><p>${ok ? 'روحوا عند' : 'قصاصاتكم عند'}</p><div class="who">${esc(teacher(k - 1))}</div><p>وخذوا منه</p><div class="item">${esc(ITEMS[k - 1])}</div>`, back);
+    return wrap(`<h2>${esc(S.cfg.names[i])}</h2><p>${ASK[k]}</p><form id="f" style="display:contents"><input class="ans" id="ans" aria-label="الجواب" autocomplete="off" autocorrect="off" spellcheck="false" ${k === 3 ? 'inputmode="numeric" maxlength="2"' : 'maxlength="30"'}></form><div class="msg" id="msg" role="status">${hint ? 'تلميح: ' + esc(t.hints[k]) : k ? `ما أخذتوا ${esc(ITEMS[k - 1])}؟ عند ${esc(teacher(k - 1))}` : ''}</div>`,
+      `<button class="go" id="try" type="submit" form="f">جرّبوا</button>${S.cfg.hints ? '<button id="hint" type="button">تلميح</button>' : ''}${back}`);
+  },
+  final() {
+    return top() + `<div class="stage"><div class="phone big" style="--c:#96501f"><div class="lcd" id="lcd"><h2>افتحوا الصندوق</h2><p>اكتبوا رقم كل كلمة بنفس ترتيب الجملة</p><form id="f" class="trio">${['الأولى', 'الثانية', 'الثالثة'].map((x, i) => `<label>${x}<input class="ans d" id="d${i}" inputmode="numeric" maxlength="1" autocomplete="off"></label>`).join('')}</form><div class="msg" id="msg" role="status"></div></div><div class="soft"><button class="go" id="try" type="submit" form="f">افتحوه</button><button id="back" type="button">رجوع</button></div></div></div>`;
+  },
+  win({ said }) {
+    if (!said) return top() + `<div class="win">${chest}<p>الرقم صحيح! باقي آخر خطوة: قولوا جملتكم كلكم بصوت واحد وبأعلى صوت!</p><button class="btn" id="said">قلناها!</button></div>`;
+    return `<div class="win opened">${chest}<h2>${FINAL.sentence.join(' ')}!</h2><p>فتحتوا الكنز في ${fmt(S.game.used)} دقيقة</p><p>جائزتكم عند ${esc(teacher(LAST))}</p><button class="btn" id="back">الشاشة الرئيسية</button></div>` + Array.from({ length: 40 }, (_, i) => `<span class="bit" style="left:${(i * 37) % 100}%;background:${['#c92f27', '#1c58b8', '#11713f', '#ffb81c'][i % 4]};animation-delay:${-(i * .37) % 4}s"></span>`).join('');
+  },
+  pin() {
+    return top('<button class="btn line" id="back">رجوع</button>') + `<div class="stage"><form id="f" class="lcd" style="padding:32px;width:min(100%,440px)"><h2>إعدادات الأستاذ</h2><label for="pin">الرمز السري</label><input class="ans" id="pin" type="password" inputmode="numeric" autocomplete="off"><div class="msg" id="msg" role="status"></div><button class="btn" id="try">دخول</button></form></div>`;
+  },
+  settings() {
+    const c = S.cfg;
+    return top('<button class="btn" id="back">تم</button>') + `<div class="set"><div class="cols">
+    <section><h3>الأفرقة</h3>${TEAMS.map((t, i) => `<div class="row"><label for="n${i}">${t.shape} الورق ${t.name.replace('الفريق ', '')}</label><input id="n${i}" data-name="${i}" maxlength="24" value="${esc(c.names[i])}"></div>`).join('')}</section>
+    <section><h3>الأساتذة</h3>${c.teachers.map((x, i) => `<div class="row del"><input id="t${i}" data-teacher="${i}" maxlength="24" aria-label="اسم الأستاذ ${i + 1}" value="${esc(x)}"><button class="btn line" data-del="${i}" ${c.teachers.length < 2 ? 'disabled' : ''}>حذف</button></div>`).join('')}<div class="acts"><button class="btn" id="add" ${c.teachers.length > 7 ? 'disabled' : ''}>إضافة أستاذ</button></div></section>
+    <section><h3>مين يسلّم إيش؟</h3>${ITEMS.map((x, i) => `<div class="row"><label for="w${i}">${x}</label><select id="w${i}" data-who="${i}">${c.teachers.map((n, j) => `<option value="${j}" ${c.who[i] === j ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>`).join('')}<div class="acts"><button class="btn line" id="auto">وزّع تلقائيًا</button></div></section>
+    <section><h3>اللعب</h3>
+      <div class="row"><label for="mins">مدة اللعبة بالدقائق</label><input id="mins" data-num="mins" type="number" min="1" max="120" value="${c.mins}"></div>
+      <div class="row"><label for="wait">ثواني الانتظار بعد الغلط</label><input id="wait" data-num="wait" type="number" min="0" max="60" value="${c.wait}"></div>
+      <div class="row"><label for="newpin">رمز الإعدادات</label><input id="newpin" inputmode="numeric" maxlength="8" value="${esc(c.pin)}"></div>
+      <div class="row"><label for="hints">زر التلميح</label><input id="hints" data-chk="hints" type="checkbox" ${c.hints ? 'checked' : ''}></div>
+      <div class="row"><label for="sound">الأصوات</label><input id="sound" data-chk="sound" type="checkbox" ${c.sound ? 'checked' : ''}></div></section>
+    <section><h3>تقدم الأفرقة</h3><p>إذا علّق فريق، قدّمه مرحلة وعطه الورقة اللي بعدها.</p>${TEAMS.map((t, i) => `<div class="step"><span style="flex:1.4">${esc(c.names[i])}</span><button class="btn line" data-step="${i},-1" aria-label="رجّع مرحلة">−</button><b>${S.game.step[i]} من 4</b><button class="btn line" data-step="${i},1" aria-label="قدّم مرحلة">+</button></div>`).join('')}</section>
+    <section><h3>الحلول</h3><details><summary>اعرض الحلول</summary>${TEAMS.map((t, i) => `<p><b>${esc(c.names[i])}:</b> ${t.word}، ${t.answer}، ${t.grille[3]}، ${t.suspect}</p>`).join('')}<p><b>الصندوق:</b> ${FINAL.sentence.join(' ')}، الأول ${code[0]}، الثاني ${code[1]}، الثالث ${code[2]}</p></details></section></div>
+    <section><h3>لعبة جديدة</h3><p>يرجع الوقت والتقدم للبداية، وتبقى الأسماء والإعدادات.</p><div class="acts"><button class="btn red" id="reset">${sure ? 'متأكد؟ اضغط مرة ثانية' : 'ابدأ لعبة جديدة'}</button></div></section></div>`;
+  },
+};
+
+function draw() { app.innerHTML = V[view.v](view); tick(); const f = $('#ans') || $('#d0') || $('#pin'); if (f) f.focus({ preventScroll: true }); }
+function go(v) { view = v; if (v.v !== 'settings') sure = false; draw(); window.scrollTo(0, 0); }
+function tick() {
+  const c = $('#clock'); if (!c) return;
+  const l = left(); c.textContent = fmt(l); c.classList.toggle('low', l < 120000);
+  if (l <= 0 && running() && !view.rang) { view.rang = true; if (!S.game.rang) { S.game.rang = true; save(); beep(440, 330, 262); } }
+}
+function wrong(slot, text) {
+  beep(220, 165); const m = $('#msg'), b = $('#try'), lcd = $('#lcd') || $('#f');
+  lcd.classList.remove('shake'); void lcd.offsetWidth; lcd.classList.add('shake');
+  lock[slot] = Date.now() + S.cfg.wait * 1000; m.className = 'msg bad'; m.dataset.t = text; count(slot); if (b) b.blur();
+}
+function count(slot) {
+  const m = $('#msg'), b = $('#try'); if (!m || !b || !lock[slot]) return;
+  const s = Math.ceil((lock[slot] - Date.now()) / 1000);
+  if (s > 0) { b.disabled = true; m.className = 'msg bad'; m.textContent = `${m.dataset.t || 'مو صحيح.'} جرّبوا بعد ${s}`; }
+  else { lock[slot] = 0; b.disabled = false; m.textContent = `${m.dataset.t || 'مو صحيح.'} جرّبوا مرة ثانية`; }
+}
+const slot = () => view.v === 'team' ? view.i : 3;
+setInterval(() => { tick(); if (view.v === 'team' || view.v === 'final') count(slot()); }, 250);
+
+app.addEventListener('submit', e => {
+  e.preventDefault();
+  if (view.v === 'pin') { if ($('#pin').value === S.cfg.pin) go({ v: 'settings' }); else { const m = $('#msg'); m.className = 'msg bad'; m.textContent = 'الرمز غلط'; $('#pin').value = ''; } return; }
+  if (lock[slot()] > Date.now()) return;
+  if (view.v === 'team') {
+    const i = view.i, val = $('#ans').value; if (!val.trim()) return;
+    if (right(i, S.game.step[i], val)) { start(); S.game.step[i]++; save(); beep(523, 659, 784, 1047); go({ v: 'team', i, ok: true }); }
+    else { $('#ans').value = ''; wrong(i, 'مو صحيح.'); }
+  } else {
+    const v = [0, 1, 2].map(i => norm($('#d' + i).value)); if (v.some(x => !x)) return;
+    if (v.join() === code.join()) { pause(); S.game.won = true; save(); beep(523, 659, 784, 1047, 1319); go({ v: 'win' }); }
+    else { [0, 1, 2].forEach(i => $('#d' + i).value = ''); wrong(3, 'الترتيب مو صحيح.'); }
+  }
+});
+app.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset, c = S.cfg;
+  if (d.team) go({ v: 'team', i: +d.team });
+  else if (b.id === 'play') { running() ? pause() : (start(), beep(784, 1047)); draw(); }
+  else if (b.id === 'set') go({ v: 'pin' });
+  else if (b.id === 'back') go({ v: 'home' });
+  else if (b.id === 'final') go(S.game.won ? { v: 'win', said: true } : { v: 'final' });
+  else if (b.id === 'said') { beep(523, 523, 784, 784, 1047, 1319, 1568); go({ v: 'win', said: true }); }
+  else if (b.id === 'hint') { const keep = $('#ans').value; view.hint = true; draw(); $('#ans').value = keep; }
+  else if (b.id === 'add') { c.teachers.push('الأستاذ ' + (c.teachers.length + 1)); c.who = spread(c.teachers.length); save(); draw(); }
+  else if (b.id === 'auto') { c.who = spread(c.teachers.length); save(); draw(); }
+  else if (d.del) { const k = +d.del; c.teachers.splice(k, 1); c.who = spread(c.teachers.length); save(); draw(); }
+  else if (d.step) { const [i, n] = d.step.split(',').map(Number); S.game.step[i] = Math.min(N, Math.max(0, S.game.step[i] + n)); save(); draw(); }
+  else if (b.id === 'reset') { if (!sure) { sure = true; draw(); } else { sure = false; S.game = newGame(); lock = [0, 0, 0, 0]; save(); go({ v: 'home' }); } }
+});
+app.addEventListener('input', e => {
+  const x = e.target, d = x.dataset, c = S.cfg;
+  if (x.classList.contains('d') && x.value) { const n = x.closest('label').nextElementSibling; if (n) n.querySelector('input').focus(); return; }
+  if (d.name) c.names[d.name] = x.value.trim() || TEAMS[d.name].name;
+  else if (d.teacher) { c.teachers[d.teacher] = x.value.trim() || 'الأستاذ ' + (+d.teacher + 1); document.querySelectorAll(`option[value="${d.teacher}"]`).forEach(o => o.textContent = c.teachers[d.teacher]); }
+  else if (d.who) c.who[d.who] = +x.value;
+  else if (d.num) { const n = parseInt(x.value, 10); if (Number.isFinite(n)) c[d.num] = Math.min(+x.max, Math.max(+x.min, n)); }
+  else if (d.chk) c[d.chk] = x.checked;
+  else if (x.id === 'newpin') { if (x.value.trim()) c.pin = x.value.trim(); }
+  else return;
+  save();
+});
+
+const h = window.claude && window.claude.hot;
+if (h && h.snapshot) h.snapshot(() => ({ cfg: { ...S.cfg, pin: undefined }, game: S.game }));
+const boot = d => { let kept; try { kept = localStorage.getItem(KEY); } catch (e) {} load(kept ? null : d); if (d && d.game && !S.game.used && !S.game.startedAt) S.game = { ...S.game, ...d.game }; draw(); };
+if (h && h.ready) h.ready(boot); else boot(h && h.data);
+}
+</script></body></html>
