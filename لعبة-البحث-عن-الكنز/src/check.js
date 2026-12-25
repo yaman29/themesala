@@ -1,6 +1,6 @@
 // يتأكد أن كل لغز يعطي الحل الصحيح فعلًا
 const assert = require('assert');
-const { KEYPAD, TEAMS, SUSPECTS, FINAL } = require('./data.js');
+const { KEYPAD, TEAMS, FRIENDS, FINAL } = require('./data.js');
 const rot = ([r, c]) => [c, 3 - r];
 function grid(t) {
   const g = Array.from({ length: 4 }, () => Array(4).fill(null));
@@ -27,16 +27,16 @@ function check() {
     assert.equal(seen.size, 12, t.id);
     const edge = ([r, c]) => r % 3 === 0 || c % 3 === 0;
     for (const h of t.holes) assert(edge(h) || n(h).some(x => H.has(String(x)) && edge(x)), t.id);
-    assert(SUSPECTS.some(s => s.n === t.suspect));
+    assert(FRIENDS.some(s => s.n === t.friend));
   }
   const want = { red: [0, 0, 1], blue: [0, 1, 1], green: [1, 1, 1] }; // نظارة، قبعة، شنطة
   for (const t of TEAMS) {
-    const m = SUSPECTS.filter(s => String([s.glasses, s.hat, s.bag]) === String(want[t.id]));
-    assert.deepEqual(m.map(s => s.n), [t.suspect]);
+    const m = FRIENDS.filter(s => String([s.glasses, s.hat, s.bag]) === String(want[t.id]));
+    assert.deepEqual(m.map(s => s.n), [t.friend]);
   }
   const by = id => TEAMS.find(t => t.id === id);
   assert.deepEqual(FINAL.order.map(id => by(id).grille[3]), FINAL.sentence);
-  return FINAL.order.map(id => by(id).suspect).join('');
+  return FINAL.order.map(id => by(id).friend).join('');
 }
 module.exports = { grid, check };
 if (require.main === module) console.log('كل الألغاز صحيحة. الرقم النهائي:', check());

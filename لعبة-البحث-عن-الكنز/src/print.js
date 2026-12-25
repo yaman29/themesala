@@ -1,5 +1,5 @@
 // يولّد صفحات الطباعة
-const { KEYPAD, TEAMS, SUSPECTS, FINAL, ITEMS } = require('./data.js');
+const { KEYPAD, TEAMS, FRIENDS, FINAL, ITEMS } = require('./data.js');
 const { grid, check } = require('./check.js');
 const code = check();
 const SYM = [...'★☀☂☎☾♥♠♣♦♪⚓✈✂✉✿❄▲■●✚☺⚡♛♞☕⚑⌛∞☘☁'];
@@ -93,10 +93,10 @@ function person(s) {
   <circle cx="70" cy="125" r="16" fill="#fff"/><text x="70" y="133" text-anchor="middle" stroke="none" fill="#111" font-family="Lalezar" font-size="25">${s.n}</text></svg>`;
 }
 const p4 = t => page(t, head(t, 4, t.case) + `
-  <p class="lead">فيه 3 شهود، بس كتبوا كلامهم <b>بالمقلوب</b> عشان ما أحد يقرأه. حطوا الورقة قدام المراية، واستبعدوا المشتبهين واحد واحد. <b>الرقم اللي على قميص الفاعل هو رقمكم السري.</b></p>
+  <p class="lead">علّقتوا؟ عادي، <b>الشاطر يطلب المساعدة!</b> واحد من أصحابنا عنده الحل. وصفوه لنا بثلاث جمل، بس مكتوبة <b>بالمقلوب</b>. اقرأوها بالمراية، ودوّروا عليه. <b>الرقم اللي على قميصه هو رقمكم السري.</b></p>
   <div class="mirror">${t.clues.map(c => `<p>${c}</p>`).join('')}</div>
-  <div class="sus">${SUSPECTS.map(s => `<figure>${person(s)}<figcaption>${s.name}</figcaption></figure>`).join('')}</div>
-  <div class="pass"><h2>رقم الفاعل</h2>${boxes(1)}<p>اكتبوه في الشاشة، واحفظوه للنهاية!</p></div>`, 'p4');
+  <div class="sus">${FRIENDS.map(s => `<figure>${person(s)}<figcaption>${s.name}</figcaption></figure>`).join('')}</div>
+  <div class="pass"><h2>رقم صاحبنا</h2>${boxes(1)}<p>اكتبوه في الشاشة، واحفظوه للنهاية!</p></div>`, 'p4');
 
 function torn() {
   const W = 281, Hh = 194, C = 5, R = 3, r = rng(4242), j = () => (r() - .5) * 15;
@@ -113,7 +113,7 @@ function torn() {
   return `<section class="page land"><div class="torn">
    <svg class="art" viewBox="0 0 281 194"><g fill="none" stroke="#dcc48c" stroke-width="5" stroke-linecap="round"><path d="M-5 170Q60 120 120 165T290 120"/><path d="M-5 40Q70 80 140 30T290 60"/></g></svg>
    <div class="txt"><h1>يا أبطال، وصلتوا للنهاية!</h1>
-   <p>كل فريق طلّع <b>كلمة</b> من البطاقة، و<b>رقم</b> من قميص الفاعل.</p>
+   <p>كل فريق طلّع <b>كلمة</b> من البطاقة، و<b>رقم</b> من قميص صاحبنا.</p>
    <p>رتبوا الكلمات الثلاث في جملة، أولها حرف <b>الكاف</b>.</p>
    <div class="slots">${['الأولى', 'الثانية', 'الثالثة'].map(x => `<div><span>الكلمة ${x}</span><i></i><span>ورقمها</span><i class="n"></i></div>`).join('')}</div>
    <p>اكتبوا الأرقام في الشاشة بنفس ترتيب الجملة، وينفتح الكنز!</p></div>
@@ -134,19 +134,19 @@ const guide = `<section class="page g"><h1>لعبة البحث عن الكنز: 
 <tr><td>1. الجوال</td><td>كل رقمين (الزر وكم ضغطة) يعطون حرف</td><td>الكلمة</td><td>${ITEMS[0]}</td><td>3 د</td></tr>
 <tr><td>2. الرموز</td><td>يفكون الرموز ويحلون الفزورة</td><td>جواب الفزورة</td><td>${ITEMS[1]}، ومعها البطاقة المقصوصة</td><td>4 د</td></tr>
 <tr><td>3. البطاقة</td><td>يلفونها 4 مرات</td><td>الكلمة الأخيرة</td><td>${ITEMS[2]}</td><td>3 د</td></tr>
-<tr><td>4. المشتبهين</td><td>يقرأون بالمراية ويستبعدون</td><td>رقم الفاعل</td><td>${ITEMS[3]}</td><td>4 د</td></tr>
+<tr><td>4. صاحبنا</td><td>يقرأون الوصف بالمراية ويلقون صاحبهم</td><td>رقم قميصه</td><td>${ITEMS[3]}</td><td>4 د</td></tr>
 <tr><td>النهاية</td><td>كل الأفرقة تجمع الرسالة</td><td>3 أرقام</td><td>${ITEMS[4]}</td><td>5 د</td></tr></table>
-<p>الأوقات تقديرية. إذا علّق فريق، فيه زر تلميح لكل لغز في الشاشة، وتقدر تقدّم الفريق مرحلة من الإعدادات.</p></section>
+<p>الأوقات تقديرية. إذا علّق فريق، فيه زر تلميح لكل لغز في الشاشة، وتقدر تقدّم الفريق مرحلة من الإعدادات. بعد المحاولة الغلط في لغز «صاحبنا» ينتظر الفريق 15 ثانية، عشان يفكرون وما يخمنون.</p><h2>المبدأ</h2><p>طلب المساعدة مو عيب، والصديق الحقيقي يساعد غيره. بعد اللعب اسألهم: مين ساعدك اليوم؟ وكيف تقدر تساعد صاحبك؟</p></section>
 <section class="page g sol"><h1>الحلول</h1>
 <table><tr><th></th>${TEAMS.map(t => `<th style="color:${t.color}">${t.shape} ${t.name}</th>`).join('')}</tr>
 <tr><td>1. الجوال</td>${TEAMS.map(t => `<td>${t.questions.map(q => `<nobr>${KEYPAD[q[1]][q[2] - 1]}: الزر ${q[1]}، ${q[2]}</nobr>`).join('<br>')}<br><b>${t.word}</b></td>`).join('')}</tr>
 <tr><td>2. الفزورة</td>${TEAMS.map(t => `<td>${t.riddle}<br><b>${t.answer}</b></td>`).join('')}</tr>
 <tr><td>3. البطاقة</td>${TEAMS.map(t => `<td>${t.grille.slice(0, 3).join(' ')}<br><b>${t.grille[3]}</b></td>`).join('')}</tr>
-<tr><td>4. أقوال الشهود</td>${TEAMS.map(t => `<td>${t.clues.map(c => '• ' + c).join('<br>')}<br><b>${SUSPECTS.find(s => s.n === t.suspect).name}، رقم ${t.suspect}</b></td>`).join('')}</tr>
+<tr><td>4. وصف صاحبنا</td>${TEAMS.map(t => `<td>${t.clues.map(c => '• ' + c).join('<br>')}<br><b>${FRIENDS.find(s => s.n === t.friend).name}، رقم ${t.friend}</b></td>`).join('')}</tr>
 <tr><td>التلميحات</td>${TEAMS.map(t => `<td>1: ${t.hints[0].split('والكلمة: ').pop()}<br>2: ${t.hints[1]}</td>`).join('')}</tr></table>
-<div class="fin"><h2>الحل النهائي</h2><p class="big">${FINAL.sentence.join(' ')}</p><table><tr>${FINAL.order.map((id, i) => `<td><b>${FINAL.sentence[i]}</b><br>${by(id).name}<br><b class="d">${by(id).suspect}</b></td>`).join('')}</tr></table>
+<div class="fin"><h2>الحل النهائي</h2><p class="big">${FINAL.sentence.join(' ')}</p><table><tr>${FINAL.order.map((id, i) => `<td><b>${FINAL.sentence[i]}</b><br>${by(id).name}<br><b class="d">${by(id).friend}</b></td>`).join('')}</tr></table>
 <p>الرقم الأول ${code[0]}، والثاني ${code[1]}، والثالث ${code[2]}. بعدها يقولون الجملة كلهم بصوت واحد وينفتح الكنز.</p></div>
-<h2>المشتبهين</h2><table class="s"><tr><th>الرقم</th><th>الاسم</th><th>نظارة</th><th>قبعة</th><th>شنطة</th></tr>${SUSPECTS.map(s => `<tr><td>${s.n}</td><td>${s.name}</td>${[s.glasses, s.hat, s.bag].map(x => `<td>${x ? '✓' : '–'}</td>`).join('')}</tr>`).join('')}</table></section>`;
+<h2>الأصدقاء</h2><table class="s"><tr><th>الرقم</th><th>الاسم</th><th>نظارة</th><th>قبعة</th><th>شنطة</th></tr>${FRIENDS.map(s => `<tr><td>${s.n}</td><td>${s.name}</td>${[s.glasses, s.hat, s.bag].map(x => `<td>${x ? '✓' : '–'}</td>`).join('')}</tr>`).join('')}</table></section>`;
 
 const CSS = `*{box-sizing:border-box;margin:0}body{font:500 13pt/1.45 Baloo,"DejaVu Sans";color:#161616;-webkit-print-color-adjust:exact}
 @page{size:A4;margin:0}@page land{size:A4 landscape;margin:0}
