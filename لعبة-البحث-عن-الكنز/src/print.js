@@ -93,7 +93,7 @@ function person(s) {
   <circle cx="70" cy="125" r="16" fill="#fff"/><text x="70" y="133" text-anchor="middle" stroke="none" fill="#111" font-family="Lalezar" font-size="25">${s.n}</text></svg>`;
 }
 const p4 = t => page(t, head(t, 4, t.case) + `
-  <p class="lead">علّقتوا؟ عادي، <b>الشاطر يطلب المساعدة!</b> واحد من أصحابنا عنده الحل. وصفوه لنا بثلاث جمل، بس مكتوبة <b>بالمقلوب</b>. اقرأوها بالمراية، ودوّروا عليه. <b>الرقم اللي على قميصه هو رقمكم السري.</b></p>
+  <p class="lead"><b>وأخيرًا لقينا مين حيساعدنا!</b> واحد من أصحابنا عنده الحل. وصفوه لنا بثلاث جمل، بس مكتوبة <b>بالمقلوب</b>. اقرأوها بالمراية، ودوّروا عليه. <b>الرقم اللي على قميصه هو رقمكم السري.</b></p>
   <div class="mirror">${t.clues.map(c => `<p>${c}</p>`).join('')}</div>
   <div class="sus">${FRIENDS.map(s => `<figure>${person(s)}<figcaption>${s.name}</figcaption></figure>`).join('')}</div>
   <div class="pass"><h2>رقم صاحبنا</h2>${boxes(1)}<p>اكتبوه في الشاشة، واحفظوه للنهاية!</p></div>`, 'p4');
