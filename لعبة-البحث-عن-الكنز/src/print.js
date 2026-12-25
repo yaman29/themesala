@@ -20,7 +20,7 @@ function phone(t) {
     <div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => key(d, t.keys[d])).join('')}${key('*', '')}${key(0, t.keys[0])}${key('#', '')}</div></div>`;
 }
 const p1 = t => page(t, head(t, 1, 'رسالة من جوال قديم') + `
-  <p class="lead">لقينا جوال قديم وفيه رسالة سرية. جواب كل سؤال <b>رقم</b>. دوّروا الرقم على الجوال، واكتبوا الحرف اللي عليه.</p>
+  <p class="lead">لقينا جوال قديم وفيه رسالة توصلنا للكنز! جواب كل سؤال <b>رقم</b>. دوّروا الرقم على الجوال، واكتبوا الحرف اللي عليه.</p>
   <div class="two"><div class="qs"><div class="qh"><span></span><em>الرقم</em><em>الحرف</em></div>${t.questions.map(q => `<div class="q"><p>${q[0]}</p><i></i><i></i></div>`).join('')}</div>${phone(t)}</div>
   <div class="pass"><h2>كلمة السر</h2>${boxes(5)}<p>اكتبوها في الشاشة، وهي تقول لكم وين تروحون.</p></div>`, 'p1');
 
@@ -49,16 +49,21 @@ for (const t of TEAMS) t.arrow = [1, 2, 3, 0].find(c => !t.holes.some(h => h[0] 
 
 const HAIR = ['#3a2a1c', '#1d1a1a', '#5b3a1e', '#2b1d14', '#1d1a1a', '#4a2c18', '#2f2118', '#5b3a1e'];
 const SHIRT = ['#f0b429', '#e58aa8', '#7cc0e0', '#b9a2dd', '#9ed08a', '#f2a46b', '#d9d9d9', '#8ed1c2'];
+const CUT = {
+  short: 'M39 54q-4-38 31-38t31 38q-6-14-16-17-12 6-28 2-12 3-18 15z',
+  spiky: 'M39 54q-5-16 1-26l-5-8 13 1 2-12 11 8 9-11 9 11 11-8 2 12 13-1-5 8q6 10 1 26-5-13-12-17-10 5-19 1-9 4-19-1-7 4-12 17z',
+  curly: 'M39 54q-10-6-5-15-5-11 6-15 1-12 13-10 6-9 17-4 11-5 17 4 12-2 13 10 11 4 6 15 5 9-5 15-3-8-9-12-6 5-11 0-5 5-11 0-6 5-11 0-5 5-11 0-6 4-9 12z',
+  side: 'M39 54q-6-40 34-39 30 1 28 39-4-12-9-17-22 2-36-10-3 14-17 27z',
+};
 function person(s) {
   const k = s.n - 1, h = HAIR[k];
   return `<svg viewBox="0 0 140 150" stroke="#1b1b1b" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
   ${s.bag ? '<rect x="17" y="84" width="106" height="62" rx="16" fill="#8a5a33"/><path d="M58 84v-9q12-8 24 0v9" fill="none"/>' : ''}
-  ${s.long ? `<path d="M37 48q-9 42 2 54h62q11-12 2-54z" fill="${h}"/>` : ''}
   <path d="M30 149q0-48 28-52h24q28 4 28 52z" fill="${SHIRT[k]}"/>
   <path d="M61 84h18v14q-9 8-18 0z" fill="#eebc94"/>
   <circle cx="38" cy="59" r="7" fill="#eebc94"/><circle cx="102" cy="59" r="7" fill="#eebc94"/>
   <path d="M40 48q0-24 30-24t30 24v14q0 28-30 28T40 62z" fill="#f4c9a4"/>
-  <path d="M39 54q-4-38 31-38t31 38q-6-14-16-17-12 6-28 2-12 3-18 15z" fill="${h}"/>
+  <path d="${CUT[s.hair] || CUT.short}" fill="${h}"/>
   ${s.hat ? '<path d="M37 40q0-32 33-32t33 32z" fill="#d6453a"/><path d="M32 40q38-9 76 0 8 2 8 6-46-9-86 1-4-4 2-7z" fill="#a52b22"/><circle cx="70" cy="8" r="3.4" fill="#a52b22"/>' : ''}
   <circle cx="57" cy="58" r="3" fill="#1b1b1b"/><circle cx="83" cy="58" r="3" fill="#1b1b1b"/>
   ${s.glasses ? '<g fill="#fff" fill-opacity=".45" stroke-width="3.6"><circle cx="57" cy="58" r="11"/><circle cx="83" cy="58" r="11"/><path d="M68 57h4M46 56l-7-2M94 56l7-2" fill="none"/></g>' : ''}
@@ -95,7 +100,7 @@ function torn() {
 }
 
 const by = id => TEAMS.find(t => t.id === id);
-const guide = `<section class="page g"><h1>دليل الأستاذ</h1><p class="sub">13 طالب تقريبًا، 3 أفرقة (4 و4 و5)، 20 إلى 25 دقيقة. لا توزع هذا الملف على الطلاب.</p>
+const guide = `<section class="page g"><h1>لعبة البحث عن الكنز: دليل الأستاذ</h1><p class="sub">13 طالب تقريبًا، 3 أفرقة (4 و4 و5)، 20 إلى 25 دقيقة. لا توزع هذا الملف على الطلاب.</p>
 <h2>قبل اللعب</h2><ol>
 <li>اطبع ملف أوراق الطلاب على ورق A4 عادي، <b>على وجه واحد</b> وبالحجم الكامل 100%. الأفضل نسختين من الأوراق 1 و2 و4 لكل فريق، عشان كلهم يشاركون.</li>
 <li>من ورقة 3: افصل النصف السفلي، وقص البطاقة، وبعدين قص المربعات المكتوب عليها «قص».</li>
@@ -150,8 +155,8 @@ header h1{font-size:30pt;text-align:center}.tag{font-weight:700}.tag b{font-fami
 .cardrow{display:grid;grid-template-columns:1fr auto;gap:8mm;align-items:center}.side{font-size:12pt}.card{outline:2px dashed #161616}
 .full{background:repeating-linear-gradient(45deg,var(--c) 0 1.2mm,color-mix(in srgb,var(--c) 55%,#fff) 1.2mm 2.4mm);display:grid;place-items:center}.full svg{width:17mm;fill:#fff;stroke:#161616;stroke-width:2}
 .hole{border:2px dashed #161616;display:grid;place-content:center;text-align:center;font:18pt/1 "DejaVu Sans"}.hole small{font:700 12pt Baloo}
-.p4{gap:4mm}.mirror{border:3px double #161616;border-radius:4mm;padding:3mm 5mm;transform:scaleX(-1)}.mirror p{font:700 23pt/1.55 Ruqaa;text-align:center;letter-spacing:0}
-.sus{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm;flex:1;align-content:center}figure{border:2px solid #161616;border-radius:4mm;text-align:center;padding:1.5mm 1mm 0;background:#fff}figure svg{height:46mm;display:block;margin:auto}figcaption{border-top:2px solid #161616;margin:0 -1mm;font-weight:700;font-size:14pt;line-height:1.5}
+.p4{gap:4mm}.mirror{border:3px double #161616;border-radius:4mm;padding:5mm 5mm 3mm;transform:scaleX(-1)}.mirror p{font:700 23pt/1.55 Ruqaa;text-align:center;letter-spacing:0}
+.sus{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3mm;flex:1;align-content:center}figure{border:2px solid #161616;border-radius:4mm;text-align:center;padding:1.5mm 1mm 0;background:#fff}figure svg{height:42mm;max-width:100%;display:block;margin:auto}figcaption{border-top:2px solid #161616;margin:0 -1mm;font-weight:700;font-size:14pt;line-height:1.5}
 .torn{position:relative;width:281mm;height:194mm;background:#f7ecd0}.torn svg{position:absolute;inset:0;width:100%;height:100%}.txt{position:absolute;inset:0;padding:12mm;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;font-size:22pt;line-height:1.35;font-weight:700}.txt h1{font-size:42pt}.txt b{font:400 27pt/1 Lalezar;color:#a52b22}
 .slots{display:flex;gap:12mm}.slots div{display:grid;justify-items:center;gap:1mm;font-size:15pt}.slots i{width:62mm;height:17mm;background:#fff;border:2.5px solid #161616;border-radius:3mm}.slots .n{width:18mm}
 .g{font-size:11.5pt;gap:3.5mm}.g h1{font-size:28pt}.g h2{font-size:17pt;color:#8c241d}.g ol{padding-inline-start:6mm;display:grid;gap:1.5mm}.g table{border-collapse:collapse;width:100%}.g td,.g th{border:1px solid #888;padding:1.3mm 2.5mm;text-align:start;vertical-align:top}.g th{background:#eee}

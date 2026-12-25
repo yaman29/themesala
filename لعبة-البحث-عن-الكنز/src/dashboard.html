@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<title>لعبة الهروب</title>
-<meta name="claude:search" content="شاشة لعبة هروب عربية لثلاثة أفرقة. يختار الفريق جواله، ويكتب كلمة السر، فتظهر له الشاشة اسم الأستاذ الذي يسلمه اللغز التالي. فيها مؤقت وتلميحات وإعدادات لأسماء الأفرقة والأساتذة. شكلها جوالات قديمة على خلفية خضراء مصفرة. Escape room classroom game dashboard with timer.">
+<title>لعبة البحث عن الكنز</title>
+<meta name="claude:search" content="شاشة لعبة بحث عن الكنز بالعربي لثلاثة أفرقة. يختار الفريق جواله، ويكتب كلمة السر، فتظهر له الشاشة اسم الأستاذ الذي يسلمه اللغز التالي. فيها مؤقت وتلميحات وإعدادات لأسماء الأفرقة والأساتذة. شكلها جوالات قديمة على خلفية خضراء مصفرة. Treasure hunt, escape room classroom game dashboard with timer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 /*FONTS*/
@@ -121,7 +121,7 @@ function beep(...notes) {
 }
 
 const chest = `<svg viewBox="0 0 200 170" stroke="#1c2410" stroke-width="6" stroke-linejoin="round"><path d="M34 84h132v20H34z" fill="#fff3b0"/><g class="lid"><path d="M20 82V58q0-38 38-38h84q38 0 38 38v24z" fill="#b5642a"/><path d="M52 21v61M148 21v61" stroke="#ffb81c" stroke-width="12"/></g><path d="M20 86h160v68H20z" fill="#96501f"/><path d="M52 86v68M148 86v68" stroke="#ffb81c" stroke-width="12"/><rect x="82" y="78" width="36" height="42" rx="7" fill="#ffb81c"/><path d="M100 94v12"/></svg>`;
-const top = (extra = '') => `<div class="top"><h1>لعبة الهروب</h1><div class="clock" id="clock" role="timer" aria-label="الوقت الباقي"></div>${extra}</div>`;
+const top = (extra = '') => `<div class="top"><h1>لعبة البحث عن الكنز</h1><div class="clock" id="clock" role="timer" aria-label="الوقت الباقي"></div>${extra}</div>`;
 
 const TITLES = ['رسالة الجوال', 'جواب الفزورة', 'كلمة البطاقة', 'رقم الفاعل'];
 const ASK = ['اكتبوا الكلمة اللي طلعت لكم من الجوال', 'فكّوا الرموز، واكتبوا جواب الفزورة', 'لفّوا البطاقة 4 مرات، واكتبوا آخر كلمة', 'اكتبوا الرقم اللي على قميص الفاعل'];
