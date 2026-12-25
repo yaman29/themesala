@@ -1,7 +1,7 @@
 // يولّد صفحات الطباعة
 const { KEYPAD, TEAMS, FRIENDS, FINAL, ITEMS } = require('./data.js');
 const { grid, check } = require('./check.js');
-const code = check();
+check();
 const SYM = [...'★☀☂☎☾♥♠♣♦♪⚓✈✂✉✿❄▲■●✚☺⚡♛♞☕⚑⌛∞☘☁'];
 const ABC = [...'ابتثجحخدذرزسشصضطظعغفقكلمنهويةى'];
 function rng(seed) { return () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648); }
@@ -96,96 +96,66 @@ const p4 = t => page(t, head(t, 4, t.case) + `
   <p class="lead"><b>وأخيرًا لقينا مين حيساعدنا!</b> واحد من أصحابنا عنده الحل. وصفوه لنا بثلاث جمل، بس مكتوبة <b>بالمقلوب</b>. اقرأوها بالمراية، ودوّروا عليه. <b>الرقم اللي على قميصه هو رقمكم السري.</b></p>
   <div class="mirror">${t.clues.map(c => `<p>${c}</p>`).join('')}</div>
   <div class="sus">${FRIENDS.map(s => `<figure>${person(s)}<figcaption>${s.name}</figcaption></figure>`).join('')}</div>
-  <div class="pass"><h2>رقم صاحبنا</h2>${boxes(1)}<p>اكتبوه في الشاشة، واحفظوه للنهاية!</p></div>`, 'p4');
+  <div class="pass"><h2>رقم صاحبنا</h2>${boxes(1)}<p>هذي آخر خطوة! افتحوا «الصندوق الأخير» في الشاشة، واكتبوه عند اسم فريقكم.</p></div>`, 'p4');
 
-// شبكة قص الرسالة: 3 صفوف × 5 قطع، ونفسها تنرسم في دليل الأستاذ
-const W = 281, Hh = 194, C = 5, R = 3;
-const mesh = (() => {
-  const r = rng(4242), j = () => (r() - .5) * 15;
-  return Array.from({ length: R + 1 }, (_, y) => Array.from({ length: C + 1 }, (_, x) => [W / C * x + (x % C ? j() : 0), Hh / R * y + (y % R ? j() : 0)]));
-})();
-const owner = (x, y) => TEAMS[(x + y) % 3];
-function torn() {
-  const v = mesh;
-  let d = '';
-  for (let y = 1; y < R; y++) d += 'M' + v[y].map(p => p.join(' ')).join('L');
-  for (let x = 1; x < C; x++) d += 'M' + v.map(row => row[x].join(' ')).join('L');
-  let marks = '';
-  for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) {
-    const t = owner(x, y);
-    const cx = (v[y][x][0] + v[y][x + 1][0] + v[y + 1][x][0] + v[y + 1][x + 1][0]) / 4;
-    marks += `<text x="${cx}" y="${[9, 94, 190][y]}" text-anchor="middle" font-size="7" fill="${t.color}" font-family="DejaVu Sans">${t.shape}</text>`;
-  }
-  return `<section class="page land"><div class="torn">
-   <svg class="art" viewBox="0 0 281 194"><g fill="none" stroke="#dcc48c" stroke-width="5" stroke-linecap="round"><path d="M-5 170Q60 120 120 165T290 120"/><path d="M-5 40Q70 80 140 30T290 60"/></g></svg>
-   <div class="txt"><h1>يا أبطال، وصلتوا للنهاية!</h1>
-   <p>كل فريق طلّع <b>كلمة</b> من البطاقة، و<b>رقم</b> من قميص صاحبنا.</p>
-   <p>رتبوا الكلمات الثلاث في جملة، أولها حرف <b>الكاف</b>.</p>
-   <div class="slots">${['الأولى', 'الثانية', 'الثالثة'].map(x => `<div><span>الكلمة ${x}</span><i></i><span>ورقمها</span><i class="n"></i></div>`).join('')}</div>
-   <p>اكتبوا الأرقام في الشاشة بنفس ترتيب الجملة، وينفتح الكنز!</p></div>
-   <svg class="cuts" viewBox="0 0 281 194"><path d="${d}" fill="none" stroke="#333" stroke-width=".5" stroke-dasharray="3 2"/><rect x=".25" y=".25" width="280.5" height="193.5" fill="none" stroke="#333" stroke-width=".5"/>${marks}</svg></div></section>`;
-}
-
-const by = id => TEAMS.find(t => t.id === id);
-const map = (() => {
-  let g = '';
-  for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) {
-    const p = [mesh[y][x], mesh[y][x + 1], mesh[y + 1][x + 1], mesh[y + 1][x]], t = owner(x, y);
-    const cx = p.reduce((a, q) => a + q[0], 0) / 4, cy = p.reduce((a, q) => a + q[1], 0) / 4;
-    g += `<polygon points="${p.map(q => q.join()).join(' ')}" fill="${t.color}" fill-opacity=".18" stroke="#333" stroke-width=".8"/><text x="${cx}" y="${cy + 6}" font-size="20" fill="${t.color}" font-family="DejaVu Sans" text-anchor="middle">${t.shape}</text>`;
-  }
-  const rows = [1, 2].map(y => `<path d="M${mesh[y].map(q => q.join(' ')).join('L')}" fill="none" stroke="#111" stroke-width="3"/><circle cx="${W + 9}" cy="${mesh[y][C][1]}" r="7.5" fill="#111"/><text x="${W + 9}" y="${mesh[y][C][1] + 4}" font-size="11" fill="#fff" font-family="Baloo" font-weight="700" text-anchor="middle">${y}</text>`).join('');
-  return `<svg class="map" viewBox="-2 -2 302 198">${g}${rows}</svg>`;
-})();
-const step = FINAL.order.map((id, i) => ({ w: FINAL.sentence[i], t: by(id) }));
-const last = `<section class="page g"><h1>الرسالة الممزقة: القص والطريقة</h1><p class="sub">هي آخر صفحة في ملف أوراق الطلاب (صفحة 13). تطبعها مرة وحدة بس، لكل الأفرقة.</p>
-<div class="how"><div><h2>كيف تقصها قبل اللعب</h2><ol>
-<li>قص الإطار الخارجي.</li>
-<li>قص الخطين العريضين في الرسمة (1 و2) من الطرف للطرف. يطلع لك 3 شرايط.</li>
-<li>قص كل شريط على خطوطه الواقفة. يطلع من كل شريط 5 قطع، والمجموع <b>15 قطعة</b>.</li>
-<li>وزّع القطع حسب الشكل المطبوع عليها، في 3 ظروف: <b>5 قطع لكل فريق</b>.</li>
-<li>عط الظروف للأستاذ المسؤول عن «قصاصات الرسالة الممزقة» في الإعدادات.</li></ol></div>
-<div>${map}<p class="leg">${TEAMS.map(t => `<b style="color:${t.color}">${t.shape} ${t.name}</b>`).join(' ')}</p></div></div>
-<h2>كيف تمشي وقت اللعب</h2><ol>
-<li>الفريق اللي يحل لغز «صاحبنا» يستلم ظرفه. كل طالب ياخذ قطعة. فريق الأربعة تبقى لهم قطعة، ياخذها واحد منهم.</li>
-<li>قطع الفريق الواحد مو جنب بعض في الرسالة، <b>فما يقدر يقرأها لحاله</b>. اللي يخلص أول ينتظر الباقين أو يشجعهم.</li>
-<li>لما تخلص الأفرقة الثلاثة، يجتمعون كلهم على طاولة وحدة، ويركبون القطع مثل البازل، ويثبتونها بشريط لاصق. يبدأون بالزوايا والعنوان الكبير.</li>
-<li>الرسالة تطلب منهم يرتبون كلماتهم الثلاث في جملة، ويكتبون رقم كل فريق تحت كلمته:</li></ol>
-<table class="ans3"><tr>${step.map((x, i) => `<td>الكلمة ${['الأولى', 'الثانية', 'الثالثة'][i]}<br><b class="d">${x.w}</b><br><span style="color:${x.t.color}">${x.t.shape} ${x.t.name}</span><br>رقمه <b class="d">${x.t.friend}</b></td>`).join('')}</tr></table>
-<ol start="5"><li>يضغطون «الصندوق الأخير» في الداشبورد، ويكتبون الأرقام بنفس ترتيب الجملة: <b>${code[0]}</b> ثم <b>${code[1]}</b> ثم <b>${code[2]}</b>.</li>
-<li>يقولون كلهم بصوت واحد: <b>«${FINAL.sentence.join(' ')}!»</b>، وتضغط «قلناها!» وينفتح الكنز.</li></ol>
-<p><b>إذا علّقوا:</b> اسألهم أي كلمة تبدأ بحرف الكاف، ومين الفريق اللي معه هذي الكلمة.</p></section>`;
 const guide = `<section class="page g"><h1>لعبة البحث عن الكنز: دليل الأستاذ</h1><p class="sub">13 طالب تقريبًا، 3 أفرقة (4 و4 و5)، 20 إلى 25 دقيقة. لا توزع هذا الملف على الطلاب.</p>
 <h2>قبل اللعب</h2><ol>
 <li>اطبع ملف أوراق الطلاب على ورق A4 عادي، <b>على وجه واحد</b> وبالحجم الكامل 100%. الأفضل نسختين من الأوراق 1 و2 و4 لكل فريق، عشان كلهم يشاركون.</li>
 <li>من ورقة 3: افصل النصف السفلي، وقص البطاقة، وبعدين قص المربعات المكتوب عليها «قص».</li>
-<li>آخر صفحة (الرسالة الممزقة): قصها إلى 15 قطعة ووزعها في 3 ظروف. الشرح بالرسمة في صفحة 2 من هذا الدليل.</li>
 <li>جهّز مراية وحدة على الأقل. إذا ما فيه، افتح الكاميرا الأمامية في الجوال وحط الورقة قدامها، أو اقلب الورقة على ظهرها قدام ضوء قوي.</li>
-<li>افتح الداشبورد، وادخل الإعدادات (الرمز <b>1234</b>)، واكتب أسماء الأساتذة ووزع عليهم الأوراق.</li>
-<li>جهّز أقلام، وشريط لاصق للرسالة الممزقة، والكنز.</li></ol>
+<li>افتح الداشبورد على كل جهاز، وتأكد إن مكتوب فوق <b>«متزامن مع كل الأجهزة»</b>. من الإعدادات (الرمز <b>1234</b>) تقدر تغيّر أسماء الأفرقة ومدة اللعبة.</li>
+<li>جهّز أقلام لكل فريق.</li></ol>
 <h2>وقت اللعب</h2><table><tr><th>الخطوة</th><th>إيش يسوون</th><th>إيش يكتبون في الشاشة</th><th>إيش يستلمون بعدها</th><th>الوقت</th></tr>
 <tr><td>البداية</td><td>وزع ورقة 1 على كل فريق، وشغّل الوقت</td><td>–</td><td>–</td><td>1 د</td></tr>
 <tr><td>1. الجوال</td><td>كل رقمين (الزر وكم ضغطة) يعطون حرف</td><td>الكلمة</td><td>${ITEMS[0]}</td><td>3 د</td></tr>
 <tr><td>2. الرموز</td><td>يفكون الرموز ويحلون الفزورة</td><td>جواب الفزورة</td><td>${ITEMS[1]}، ومعها البطاقة المقصوصة</td><td>4 د</td></tr>
 <tr><td>3. البطاقة</td><td>يلفونها 4 مرات</td><td>الكلمة الأخيرة</td><td>${ITEMS[2]}</td><td>3 د</td></tr>
-<tr><td>4. صاحبنا</td><td>يقرأون الوصف بالمراية ويلقون صاحبهم</td><td>رقم قميصه</td><td>${ITEMS[3]}</td><td>4 د</td></tr>
-<tr><td>النهاية</td><td>كل الأفرقة تجمع الرسالة الممزقة (صفحة 2)</td><td>3 أرقام</td><td>${ITEMS[4]}</td><td>5 د</td></tr></table>
+<tr><td>4. صاحبنا</td><td>يقرأون الوصف بالمراية ويلقون صاحبهم</td><td>رقم قميصه في «الصندوق الأخير»، عند اسم فريقهم</td><td>–</td><td>4 د</td></tr>
+<tr><td>النهاية</td><td>كل فريق رقمه صح يتلوّن مربعه بلون فريقه. لما تصح الأرقام الثلاثة ينفتح الصندوق، ويقولون الجملة كلهم بصوت واحد</td><td>–</td><td>شاشة «كفو! وصلتوا للكنز»</td><td>2 د</td></tr></table>
 <p>الأوقات تقديرية. إذا علّق فريق، فيه زر تلميح لكل لغز في الشاشة، وتقدر تقدّم الفريق مرحلة من الإعدادات. بعد المحاولة الغلط في لغز «صاحبنا» ينتظر الفريق 15 ثانية، عشان يفكرون وما يخمنون.</p><h2>المبدأ</h2><p>طلب المساعدة مو عيب، والصديق الحقيقي يساعد غيره. بعد اللعب اسألهم: مين ساعدك اليوم؟ وكيف تقدر تساعد صاحبك؟</p></section>
-${last}<section class="page g sol"><h1>الحلول</h1>
+<section class="page g sol"><h1>الحلول</h1>
 <table><tr><th></th>${TEAMS.map(t => `<th style="color:${t.color}">${t.shape} ${t.name}</th>`).join('')}</tr>
 <tr><td>1. الجوال</td>${TEAMS.map(t => `<td>${t.questions.map(q => `<nobr>${KEYPAD[q[1]][q[2] - 1]}: الزر ${q[1]}، ${q[2]}</nobr>`).join('<br>')}<br><b>${t.word}</b></td>`).join('')}</tr>
 <tr><td>2. الفزورة</td>${TEAMS.map(t => `<td>${t.riddle}<br><b>${t.answer}</b></td>`).join('')}</tr>
 <tr><td>3. البطاقة</td>${TEAMS.map(t => `<td>${t.grille.slice(0, 3).join(' ')}<br><b>${t.grille[3]}</b></td>`).join('')}</tr>
 <tr><td>4. وصف صاحبنا</td>${TEAMS.map(t => `<td>${t.clues.map(c => '• ' + c).join('<br>')}<br><b>${FRIENDS.find(s => s.n === t.friend).name}، رقم ${t.friend}</b></td>`).join('')}</tr>
 <tr><td>التلميحات</td>${TEAMS.map(t => `<td>1: ${t.hints[0].split('والكلمة: ').pop()}<br>2: ${t.hints[1]}</td>`).join('')}</tr></table>
-<div class="fin"><h2>الحل النهائي</h2><p class="big">${FINAL.sentence.join(' ')}</p><table><tr>${FINAL.order.map((id, i) => `<td><b>${FINAL.sentence[i]}</b><br>${by(id).name}<br><b class="d">${by(id).friend}</b></td>`).join('')}</tr></table>
-<p>الرقم الأول ${code[0]}، والثاني ${code[1]}، والثالث ${code[2]}. بعدها يقولون الجملة كلهم بصوت واحد وينفتح الكنز.</p></div>
+<div class="fin"><h2>الصندوق الأخير</h2><table><tr>${TEAMS.map(t => `<td>${t.name}<br><b class="d">${t.friend}</b></td>`).join('')}</tr></table>
+<p>لما تصح الأرقام الثلاثة تطلع: «كفو! وصلتوا للكنز»، وتحتها كلمات البطاقة مع بعض: <b>«${FINAL.sentence.join(' ')}»</b>.</p></div>
 <h2>الأصدقاء</h2><table class="s"><tr><th>الرقم</th><th>الاسم</th><th>نظارة</th><th>قبعة</th><th>شنطة</th></tr>${FRIENDS.map(s => `<tr><td>${s.n}</td><td>${s.name}</td>${[s.glasses, s.hat, s.bag].map(x => `<td>${x ? '✓' : '–'}</td>`).join('')}</tr>`).join('')}</table></section>`;
 
+const row = (h, f) => `<tr><td><b>${h}</b></td>${TEAMS.map(t => `<td>${f(t)}</td>`).join('')}</tr>`;
+const flow = `<section class="page g flow"><h1>لعبة البحث عن الكنز: خطة التشغيل</h1>
+<p class="sub">للمشرف على اللعبة. 3 أفرقة، 20 إلى 25 دقيقة. كل فريق يحل 4 أسئلة، وآخرها يفتح الكنز مع باقي الأفرقة. الورقة فيها الحلول، لا يشوفها الطلاب.</p>
+<div class="cols2"><div><h2>قبل اللعبة</h2><ol>
+<li>اطبع أوراق الطلاب (12 ورقة) على وجه واحد وبحجم 100%.</li>
+<li>من ورقة 3 لكل فريق: افصل البطاقة، وقص مربعاتها المكتوب عليها «قص».</li>
+<li>رتّب الأوراق عندك 3 مجموعات: ورقة 2، وورقة 3 مع بطاقتها، وورقة 4.</li>
+<li>جهّز مراية وأقلام.</li></ol></div>
+<div><h2>قبل البداية بـ10 دقائق</h2><ol>
+<li>افتح رابط اللعبة على كل جهاز، وتأكد إن مكتوب فوق: <b>«متزامن مع كل الأجهزة»</b>.</li>
+<li>من الإعدادات (الرمز 1234) اضغط <b>«ابدأ لعبة جديدة»</b> مرتين.</li>
+<li>قسّم الطلاب 3 أفرقة، وعط كل فريق <b>ورقة 1</b> بلونه.</li>
+<li>اضغط <b>«ابدأ الوقت»</b>.</li></ol></div></div>
+<h2>وقت اللعب</h2>
+<table><tr><th>السؤال</th><th>إيش يسوي الفريق</th><th>إيش يكتب في الشاشة</th><th>إيش تعطيه أنت</th></tr>
+<tr><td><b>1. الجوال</b></td><td>جواب كل سؤال هو الزر، ومعه كم ضغطة، ويطلع حرف</td><td>كلمة السر</td><td>ورقة 2</td></tr>
+<tr><td><b>2. الرموز</b></td><td>يفك الرموز، وتطلع فزورة ويحلها</td><td>جواب الفزورة</td><td>ورقة 3 مع البطاقة</td></tr>
+<tr><td><b>3. البطاقة</b></td><td>يلف البطاقة 4 مرات ويقرأ الحروف</td><td>آخر كلمة تطلع</td><td>ورقة 4</td></tr>
+<tr><td><b>4. صاحبنا</b></td><td>يقرأ الوصف بالمراية ويلقى الصديق</td><td>رقم القميص، في <b>«الصندوق الأخير»</b> عند اسم فريقه</td><td>–</td></tr></table>
+<p><b>القاعدة:</b> لا تعطي الفريق الورقة اللي بعدها إلا لما تشوف في شاشته «أحسنتم! خذوا السؤال ... من الأستاذ».</p>
+<p><b>النهاية:</b> لما تصح أرقام الأفرقة الثلاثة تطلع عند الكل «كفو! وصلتوا للكنز»، ويقولون بصوت واحد: <b>«${FINAL.sentence.join(' ')}!»</b></p>
+<h2>الحلول</h2><table><tr><th></th>${TEAMS.map(t => `<th style="color:${t.color}">${t.shape} ${t.name}</th>`).join('')}</tr>
+${row('1. الجوال', t => t.word)}${row('2. الفزورة', t => t.answer)}${row('3. البطاقة', t => t.grille[3])}${row('4. صاحبنا', t => `${t.friend} (${FRIENDS.find(f => f.n === t.friend).name})`)}</table>
+<h2>لو صار شي</h2><ul>
+<li><b>فريق علّق:</b> يضغط «تلميح». وإذا طوّل، قدّمه مرحلة من الإعدادات وعطه الورقة اللي بعدها.</li>
+<li><b>كتبوا غلط:</b> ينتظرون 5 ثواني، وفي رقم صاحبنا 15 ثانية. المسافات والهمزات ما تأثر.</li>
+<li><b>ما فيه مراية:</b> افتح الكاميرا الأمامية في الجوال، وحط الورقة قدامها.</li>
+<li><b>جهاز مكتوب عليه «غير متزامن»:</b> سجّل فيه دخول بالحساب اللي له صلاحية وحدّث الصفحة، أو كملوا على جهاز ثاني.</li>
+<li><b>فريق خلص بدري:</b> يشجع الباقين، لأن الكنز ما ينفتح إلا بالثلاثة.</li></ul></section>`;
+
 const CSS = `*{box-sizing:border-box;margin:0}body{font:500 13pt/1.45 Baloo,"DejaVu Sans";color:#161616;-webkit-print-color-adjust:exact}
-@page{size:A4;margin:0}@page land{size:A4 landscape;margin:0}
-.page{width:210mm;height:297mm;padding:11mm 13mm;break-after:page;overflow:hidden;position:relative;display:flex;flex-direction:column;gap:5mm}
-.land{page:land;width:297mm;height:210mm;padding:8mm;display:block}
+@page{size:A4;margin:0}.page{width:210mm;height:297mm;padding:11mm 13mm;break-after:page;overflow:hidden;position:relative;display:flex;flex-direction:column;gap:5mm}
 h1,h2{font-family:Lalezar;font-weight:400;line-height:1.1}
 header{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6mm;background:var(--c);color:#fff;margin:-11mm -13mm 0;padding:8mm 13mm 6mm}
 header h1{font-size:30pt;text-align:center}.tag{font-weight:700}.tag b{font-family:"DejaVu Sans";margin-inline-end:2mm}.num{border:2px solid #fff;border-radius:99px;padding:0 4mm;font-weight:700}
@@ -209,13 +179,11 @@ header h1{font-size:30pt;text-align:center}.tag{font-weight:700}.tag b{font-fami
 .hole{border:2px dashed #161616;display:grid;place-content:center;text-align:center;font:18pt/1 "DejaVu Sans"}.hole small{font:700 12pt Baloo}
 .p4{gap:4mm}.mirror{border:3px double #161616;border-radius:4mm;padding:6mm 5mm 3mm;transform:scaleX(-1)}.mirror p{font:700 23pt/1.95 Ruqaa;text-align:center;letter-spacing:0}
 .sus{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3mm;flex:1;align-content:center}figure{border:2px solid #161616;border-radius:4mm;text-align:center;padding:1.5mm 1mm 0;background:#fff}figure svg{height:42mm;max-width:100%;display:block;margin:auto}figcaption{border-top:2px solid #161616;margin:0 -1mm;font-weight:700;font-size:14pt;line-height:1.5}
-.torn{position:relative;width:281mm;height:194mm;background:#f7ecd0}.torn svg{position:absolute;inset:0;width:100%;height:100%}.txt{position:absolute;inset:0;padding:12mm;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;font-size:22pt;line-height:1.35;font-weight:700}.txt h1{font-size:42pt}.txt b{font:400 27pt/1 Lalezar;color:#a52b22}
-.slots{display:flex;gap:12mm}.slots div{display:grid;justify-items:center;gap:1mm;font-size:15pt}.slots i{width:62mm;height:17mm;background:#fff;border:2.5px solid #161616;border-radius:3mm}.slots .n{width:18mm}
 .g{font-size:11.5pt;gap:3.5mm}.g h1{font-size:28pt}.g h2{font-size:17pt;color:#8c241d}.g ol{padding-inline-start:6mm;display:grid;gap:1.5mm}.g table{border-collapse:collapse;width:100%}.g td,.g th{border:1px solid #888;padding:1.3mm 2.5mm;text-align:start;vertical-align:top}.g th{background:#eee}
-.sol{font-size:10.5pt;gap:3mm}.sol td{line-height:1.38}.how{display:grid;grid-template-columns:1fr 92mm;gap:6mm;align-items:center}.how>div{display:grid;gap:2.5mm}.map{width:100%;direction:ltr}.leg{display:flex;justify-content:space-between;font-size:10.5pt}.ans3 td{text-align:center!important;background:#f7ecd0}.fin{background:#f7ecd0;padding:4mm 6mm;border-radius:4mm;display:grid;gap:2mm}.big{font:400 25pt/1 Lalezar}.fin td{text-align:center;border-color:#bfa865}.d{font:400 22pt/1 Lalezar}.s td,.s th{padding:.3mm 2.5mm}`;
+.sol{font-size:10.5pt;gap:3mm}.sol td{line-height:1.38}.flow{gap:2.2mm;font-size:10.3pt;line-height:1.38;padding:9mm 13mm}.flow h1{font-size:25pt}.flow h2{font-size:15pt}.flow ul{padding-inline-start:6mm;display:grid;gap:1.2mm}.cols2{display:grid;grid-template-columns:1fr 1fr;gap:8mm}.cols2>div{display:grid;gap:2mm;align-content:start}.fin{background:#f7ecd0;padding:4mm 6mm;border-radius:4mm;display:grid;gap:2mm}.big{font:400 25pt/1 Lalezar}.fin td{text-align:center;border-color:#bfa865}.d{font:400 22pt/1 Lalezar}.s td,.s th{padding:.3mm 2.5mm}`;
 
 const doc = b => `<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="utf-8"><style>/*FONTS*/${CSS}</style><body>${b}</body></html>`;
 module.exports = {
-  students: doc(TEAMS.map((t, i) => p1(t) + p2(t, i) + p3(t) + p4(t)).join('') + torn()),
-  guide: doc(guide), code,
+  students: doc(TEAMS.map((t, i) => p1(t) + p2(t, i) + p3(t) + p4(t)).join('')),
+  guide: doc(guide), flow: doc(flow),
 };

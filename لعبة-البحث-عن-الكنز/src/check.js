@@ -36,7 +36,7 @@ function check() {
   }
   const by = id => TEAMS.find(t => t.id === id);
   assert.deepEqual(FINAL.order.map(id => by(id).grille[3]), FINAL.sentence);
-  return FINAL.order.map(id => by(id).friend).join('');
+  return TEAMS.map(t => `${t.name} ${t.friend}`).join('، ');
 }
 module.exports = { grid, check };
-if (require.main === module) console.log('كل الألغاز صحيحة. الرقم النهائي:', check());
+if (require.main === module) console.log('كل الألغاز صحيحة. أرقام النهاية:', check());

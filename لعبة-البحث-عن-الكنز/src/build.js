@@ -1,4 +1,4 @@
-// node build.js  ← يولّد ملفي PDF والداشبورد
+// node build.js  ← يولّد ملفات PDF والداشبورد
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const out = path.join(__dirname, '..');
 const b64 = f => fs.readFileSync(path.join(__dirname, 'fonts', f)).toString('base64');
@@ -9,7 +9,7 @@ const base = [['Lalezar', 'lalezar-arabic-400-normal.woff2', 400, AR], ['Lalezar
 (async () => {
   const P = require('./print.js'), fonts = base + face('Ruqaa', 'aref-ruqaa-arabic-700-normal.woff2', 700, AR);
   const br = await chromium.launch(), pg = await br.newPage();
-  for (const [k, f] of [['students', 'أوراق-الطلاب.pdf'], ['guide', 'دليل-الأستاذ-والحلول.pdf']]) {
+  for (const [k, f] of [['students', 'أوراق-الطلاب.pdf'], ['guide', 'دليل-الأستاذ-والحلول.pdf'], ['flow', 'خطة-تشغيل-اللعبة-للمشرف.pdf']]) {
     await pg.setContent(P[k].replace('/*FONTS*/', () => fonts)); await pg.evaluate(() => document.fonts.ready);
     const bad = await pg.evaluate(() => [...document.querySelectorAll('.page')].map((p, i) => p.scrollHeight > p.clientHeight + 1 || p.scrollWidth > p.clientWidth + 1 ? i + 1 : 0).filter(Boolean));
     if (bad.length) console.log('المحتوى زايد عن الصفحة:', k, bad);
