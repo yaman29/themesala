@@ -1,6 +1,6 @@
 // يتأكد أن كل لغز يعطي الحل الصحيح فعلًا
 const assert = require('assert');
-const { TEAMS, SUSPECTS, FINAL } = require('./data.js');
+const { KEYPAD, TEAMS, SUSPECTS, FINAL } = require('./data.js');
 const rot = ([r, c]) => [c, 3 - r];
 function grid(t) {
   const g = Array.from({ length: 4 }, () => Array(4).fill(null));
@@ -17,8 +17,7 @@ function grid(t) {
 }
 function check() {
   for (const t of TEAMS) {
-    assert.equal(t.questions.map(q => t.keys[q[1]]).join(''), t.word);
-    assert.equal(new Set(Object.values(t.keys)).size, 10);
+    assert.equal(t.questions.map(q => KEYPAD[q[1]][q[2] - 1]).join(''), t.word);
     grid(t);
     // البطاقة ما تنقطع لقطعتين، وكل فتحة توصل للحافة عشان تنقص بالمقص
     const H = new Set(t.holes.map(String)), n = ([r, c]) => [[r + 1, c], [r - 1, c], [r, c + 1], [r, c - 1]].filter(x => x.every(v => v >= 0 && v < 4));

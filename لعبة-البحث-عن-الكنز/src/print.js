@@ -1,5 +1,5 @@
 // يولّد صفحات الطباعة
-const { TEAMS, SUSPECTS, FINAL, ITEMS } = require('./data.js');
+const { KEYPAD, TEAMS, SUSPECTS, FINAL, ITEMS } = require('./data.js');
 const { grid, check } = require('./check.js');
 const code = check();
 const SYM = [...'★☀☂☎☾♥♠♣♦♪⚓✈✂✉✿❄▲■●✚☺⚡♛♞☕⚑⌛∞☘☁'];
@@ -13,15 +13,36 @@ const page = (t, body, cls = '') => `<section class="page ${cls}" style="--c:${t
 const boxes = n => `<div class="boxes">${'<i></i>'.repeat(n)}</div>`;
 
 function phone(t) {
-  const key = (d, l) => `<div class="key"><b>${d}</b><span>${l}</span></div>`;
-  return `<div class="phone"><div class="ear"></div>
-    <div class="lcd"><div class="bars"><i></i><i></i><i></i><i></i></div><p>رسالة جديدة!</p><small>كل رقم وراه حرف</small></div>
-    <div class="soft"><i></i><u></u><i></i></div>
-    <div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => key(d, t.keys[d])).join('')}${key('*', '')}${key(0, t.keys[0])}${key('#', '')}</div></div>`;
+  // رسم على شكل نوكيا 3310 بأزرار عربية
+  const key = (d, i) => {
+    const x = 92 + (i % 3) * 148, y = 566 + Math.floor(i / 3) * 104 + (i % 3 === 1 ? 14 : 0), L = [...(KEYPAD[d] || '')];
+    return `<g transform="translate(${x} ${y})"><rect x="-68" y="-40" width="136" height="88" rx="38" fill="#000" opacity=".45"/><rect x="-68" y="-45" width="136" height="88" rx="38" fill="url(#k)" stroke="#111" stroke-width="2.5"/><path d="M-44-37H44" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+    <text y="${L.length ? -9 : 13}" class="d">${d}</text>${L.length ? `<text y="22" class="l" direction="rtl" style="font-size:${d === 4 ? 23 : d === 8 ? 26 : 30}px;word-spacing:${d === 4 || d === 8 ? -3 : 0}px">${L.join('\u00a0')}</text>` : ''}${d === 1 ? '<path d="M-16 24v7h32v-7" fill="none" stroke="#222" stroke-width="3"/>' : ''}</g>`;
+  };
+  return `<svg class="nokia" viewBox="0 0 480 1030"><defs>
+  <linearGradient id="b" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset=".1" stop-color="#fff" stop-opacity=".28"/><stop offset=".25" stop-color="#fff" stop-opacity="0"/><stop offset=".85" stop-color="#000" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient>
+  <linearGradient id="k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdfdfd"/><stop offset=".6" stop-color="#eceef0"/><stop offset="1" stop-color="#b4bac0"/></linearGradient>
+  <linearGradient id="m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f6f7"/><stop offset="1" stop-color="#9aa3aa"/></linearGradient>
+  <linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d6e39a"/><stop offset="1" stop-color="#adc05c"/></linearGradient></defs>
+  <path id="o" d="M240 6C350 6 424 26 440 92 456 160 446 300 452 420 460 560 482 720 462 880 448 984 366 1024 240 1024S32 984 18 880C-2 720 20 560 28 420 34 300 24 160 40 92 56 26 130 6 240 6z" fill="${t.color}" stroke="#0d0d0d" stroke-width="7"/>
+  <path d="M240 6C350 6 424 26 440 92 456 160 446 300 452 420 460 560 482 720 462 880 448 984 366 1024 240 1024S32 984 18 880C-2 720 20 560 28 420 34 300 24 160 40 92 56 26 130 6 240 6z" fill="url(#b)"/>
+  <g fill="#0d0d0d">${[0, 1, 2, 3, 4].map(i => `<rect x="${188 + i * 22}" y="${i % 4 ? 30 : 34}" width="14" height="22" rx="7"/>`).join('')}</g>
+  <path d="M240 74c88 0 146 8 154 34 12 44 6 190-2 250-6 46-70 62-152 62S94 404 88 358c-8-60-14-206-2-250 8-26 66-34 154-34z" fill="url(#m)" stroke="#111" stroke-width="4"/>
+  <text x="240" y="122" class="n">NOKIA</text>
+  <rect x="104" y="138" width="272" height="212" rx="16" fill="#1b1f22"/><rect x="114" y="148" width="252" height="192" rx="9" fill="url(#s)"/>
+  <g fill="#1c2410">${[0, 1, 2, 3].map(i => `<rect x="124" y="${206 + i * 26}" width="${22 - i * 5}" height="18"/><rect x="${334 + i * 5}" y="${206 + i * 26}" width="${22 - i * 5}" height="18"/>`).join('')}
+  <path d="M129 180h12v14h-12zM340 174h12v20h-12zM343 170h6v4h-6z"/></g>
+  <g fill="none" stroke="#1c2410" stroke-width="5" stroke-linejoin="round"><path d="M204 166h72v44h-72zM204 166l36 26 36-26"/></g>
+  <text x="240" y="252" class="s">رسالة جديدة</text><text x="240" y="284" class="s2">من: صاحب الكنز</text><text x="240" y="326" class="s">اقرأ</text>
+  <path d="M176 440q64-22 128 0 14 26 0 40-64 20-128 0-14-14 0-40z" fill="url(#m)" stroke="#111" stroke-width="4"/><path d="M206 460h68" stroke="#2456a8" stroke-width="7" stroke-linecap="round"/>
+  <rect x="70" y="432" width="84" height="46" rx="23" fill="url(#k)" stroke="#111" stroke-width="3"/><text x="112" y="466" class="c">C</text>
+  <path d="M352 426q56 0 56 30t-56 30-34-30 34-30z" fill="url(#k)" stroke="#111" stroke-width="3"/><path d="M348 450l12-13 12 13zM348 462l12 13 12-13z" fill="#222"/>
+  ${[1, 2, 3, 4, 5, 6, 7, 8, 9, '*', 0, '#'].map(key).join('')}
+  <circle cx="240" cy="990" r="5" fill="#0d0d0d"/></svg>`;
 }
 const p1 = t => page(t, head(t, 1, 'رسالة من جوال قديم') + `
-  <p class="lead">لقينا جوال قديم وفيه رسالة توصلنا للكنز! جواب كل سؤال <b>رقم</b>. دوّروا الرقم على الجوال، واكتبوا الحرف اللي عليه.</p>
-  <div class="two"><div class="qs"><div class="qh"><span></span><em>الرقم</em><em>الحرف</em></div>${t.questions.map(q => `<div class="q"><p>${q[0]}</p><i></i><i></i></div>`).join('')}</div>${phone(t)}</div>
+  <p class="lead">لقينا جوال قديم وفيه رسالة توصلنا للكنز! <b>كل رقمين سوا يعطونكم حرف:</b> الأول جواب السؤال وهو <b>الزر</b>، والثاني <b>كم ضغطة</b> عليه. عدّوا الحروف من اليمين.</p>
+  <div class="two"><div class="qs"><div class="qh"><span></span><em>الزر</em><em>كم ضغطة</em><em>الحرف</em></div><div class="q ex"><p>مثال: الزر 2، ضغطة وحدة</p><i>2</i><i>1</i><i>ب</i></div>${t.questions.map(q => `<div class="q"><p>${q[0]}</p><i></i><i>${q[2]}</i><i></i></div>`).join('')}</div>${phone(t)}</div>
   <div class="pass"><h2>كلمة السر</h2>${boxes(5)}<p>اكتبوها في الشاشة، وهي تقول لكم وين تروحون.</p></div>`, 'p1');
 
 const p2 = (t, i) => {
@@ -110,19 +131,19 @@ const guide = `<section class="page g"><h1>لعبة البحث عن الكنز: 
 <li>جهّز أقلام، وشريط لاصق للرسالة الممزقة، والكنز.</li></ol>
 <h2>وقت اللعب</h2><table><tr><th>الخطوة</th><th>إيش يسوون</th><th>إيش يكتبون في الشاشة</th><th>إيش يستلمون بعدها</th><th>الوقت</th></tr>
 <tr><td>البداية</td><td>وزع ورقة 1 على كل فريق، وشغّل الوقت</td><td>–</td><td>–</td><td>1 د</td></tr>
-<tr><td>1. الجوال</td><td>سؤال، رقم، حرف</td><td>الكلمة</td><td>${ITEMS[0]}</td><td>3 د</td></tr>
+<tr><td>1. الجوال</td><td>كل رقمين (الزر وكم ضغطة) يعطون حرف</td><td>الكلمة</td><td>${ITEMS[0]}</td><td>3 د</td></tr>
 <tr><td>2. الرموز</td><td>يفكون الرموز ويحلون الفزورة</td><td>جواب الفزورة</td><td>${ITEMS[1]}، ومعها البطاقة المقصوصة</td><td>4 د</td></tr>
 <tr><td>3. البطاقة</td><td>يلفونها 4 مرات</td><td>الكلمة الأخيرة</td><td>${ITEMS[2]}</td><td>3 د</td></tr>
 <tr><td>4. المشتبهين</td><td>يقرأون بالمراية ويستبعدون</td><td>رقم الفاعل</td><td>${ITEMS[3]}</td><td>4 د</td></tr>
 <tr><td>النهاية</td><td>كل الأفرقة تجمع الرسالة</td><td>3 أرقام</td><td>${ITEMS[4]}</td><td>5 د</td></tr></table>
 <p>الأوقات تقديرية. إذا علّق فريق، فيه زر تلميح لكل لغز في الشاشة، وتقدر تقدّم الفريق مرحلة من الإعدادات.</p></section>
-<section class="page g"><h1>الحلول</h1>
+<section class="page g sol"><h1>الحلول</h1>
 <table><tr><th></th>${TEAMS.map(t => `<th style="color:${t.color}">${t.shape} ${t.name}</th>`).join('')}</tr>
-<tr><td>1. الجوال</td>${TEAMS.map(t => `<td>${t.questions.map(q => `<nobr>${q[1]} = ${t.keys[q[1]]}</nobr>`).join('، ')}<br><b>${t.word}</b></td>`).join('')}</tr>
+<tr><td>1. الجوال</td>${TEAMS.map(t => `<td>${t.questions.map(q => `<nobr>${KEYPAD[q[1]][q[2] - 1]}: الزر ${q[1]}، ${q[2]}</nobr>`).join('<br>')}<br><b>${t.word}</b></td>`).join('')}</tr>
 <tr><td>2. الفزورة</td>${TEAMS.map(t => `<td>${t.riddle}<br><b>${t.answer}</b></td>`).join('')}</tr>
 <tr><td>3. البطاقة</td>${TEAMS.map(t => `<td>${t.grille.slice(0, 3).join(' ')}<br><b>${t.grille[3]}</b></td>`).join('')}</tr>
 <tr><td>4. أقوال الشهود</td>${TEAMS.map(t => `<td>${t.clues.map(c => '• ' + c).join('<br>')}<br><b>${SUSPECTS.find(s => s.n === t.suspect).name}، رقم ${t.suspect}</b></td>`).join('')}</tr>
-<tr><td>التلميحات</td>${TEAMS.map(t => `<td>1: ${t.hints[0]}<br>2: ${t.hints[1]}</td>`).join('')}</tr></table>
+<tr><td>التلميحات</td>${TEAMS.map(t => `<td>1: ${t.hints[0].split('والكلمة: ').pop()}<br>2: ${t.hints[1]}</td>`).join('')}</tr></table>
 <div class="fin"><h2>الحل النهائي</h2><p class="big">${FINAL.sentence.join(' ')}</p><table><tr>${FINAL.order.map((id, i) => `<td><b>${FINAL.sentence[i]}</b><br>${by(id).name}<br><b class="d">${by(id).suspect}</b></td>`).join('')}</tr></table>
 <p>الرقم الأول ${code[0]}، والثاني ${code[1]}، والثالث ${code[2]}. بعدها يقولون الجملة كلهم بصوت واحد وينفتح الكنز.</p></div>
 <h2>المشتبهين</h2><table class="s"><tr><th>الرقم</th><th>الاسم</th><th>نظارة</th><th>قبعة</th><th>شنطة</th></tr>${SUSPECTS.map(s => `<tr><td>${s.n}</td><td>${s.name}</td>${[s.glasses, s.hat, s.bag].map(x => `<td>${x ? '✓' : '–'}</td>`).join('')}</tr>`).join('')}</table></section>`;
@@ -137,15 +158,12 @@ header h1{font-size:30pt;text-align:center}.tag{font-weight:700}.tag b{font-fami
 .lead{font-size:14.5pt}
 .boxes{display:flex;gap:2mm;justify-content:center}.boxes i{width:14mm;height:14mm;border:2px solid #161616;border-radius:2.5mm;background:#fff}
 .pass{margin-top:auto;border:3px solid var(--c);border-radius:6mm;padding:4mm 6mm;text-align:center;display:grid;gap:2.5mm;justify-items:center}.pass h2{font-size:19pt}
-.two{display:grid;grid-template-columns:1fr 74mm;gap:8mm;flex:1;align-items:center}
-.qs{display:grid;gap:5mm}.qh,.q{display:grid;grid-template-columns:1fr 14mm 14mm;gap:3mm;align-items:center}.qh em{font-style:normal;text-align:center;font-weight:700;font-size:11.5pt}
-.q p{font-size:14pt;line-height:1.4}.q i{height:14mm;border:2px solid #161616;border-radius:2.5mm}.q i:last-child{border-width:3px;border-color:var(--c)}
-.phone{background:var(--c);border:3px solid #161616;border-radius:17mm 17mm 24mm 24mm;padding:6mm 6mm 10mm;display:grid;gap:4mm}
-.ear{width:18mm;height:2.4mm;border-radius:9mm;background:#161616;margin:auto}
-.lcd{background:#cddb74;border:3px solid #161616;border-radius:4mm;height:35mm;padding:3mm;text-align:center;color:#1c2410}.lcd p{font:400 19pt Lalezar;margin-top:1mm}.lcd small{font-size:12pt;font-weight:700}
-.bars{display:flex;gap:.8mm;align-items:end;height:5mm}.bars i{width:1.5mm;background:#1c2410}.bars i:nth-child(1){height:2mm}.bars i:nth-child(2){height:3mm}.bars i:nth-child(3){height:4mm}.bars i:nth-child(4){height:5mm}
-.soft{display:flex;justify-content:space-between;align-items:center}.soft i{width:13mm;height:5mm;border-radius:9mm;background:#fff;border:2px solid #161616}.soft u{width:19mm;height:9mm;border-radius:9mm;background:#e9e9e9;border:2px solid #161616}
-.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:2.6mm;direction:ltr}.key{background:#fff;border:2px solid #161616;border-radius:5mm;height:17mm;display:flex;align-items:center;justify-content:space-evenly;padding:0 1mm}.key b{font:400 21pt/1 Lalezar}.key span{font-size:20pt;font-weight:700;line-height:1;color:var(--c)}.key span:empty{display:none}
+.two{display:grid;grid-template-columns:1fr 80mm;gap:5mm;flex:1;align-items:center}
+.p1{gap:4mm;padding-bottom:9mm}.p1 .lead{font-size:13.5pt}.p1 .pass{padding:3mm 6mm;gap:1.5mm}
+.qs{display:grid;gap:4.5mm}.qh,.q{display:grid;grid-template-columns:1fr repeat(3,12mm);gap:2mm;align-items:center}.qh em{font-style:normal;text-align:center;font-weight:700;font-size:11pt;line-height:1.15}
+.q p{font-size:13pt;line-height:1.35}.q i{height:13mm;border:2px solid #161616;border-radius:2.5mm;font:400 19pt/12mm Lalezar;text-align:center}.q i:nth-of-type(2){background:#e4e4e4}.q i:last-child{border-width:3px;border-color:var(--c)}
+.ex{background:#f3f3f3;border-radius:3mm;outline:2mm solid #f3f3f3}.ex p{font-weight:700;font-size:12pt}.ex i{height:10mm;line-height:9mm;font-size:16pt}
+.nokia{width:80mm;height:auto;display:block;direction:ltr;text-anchor:middle}.nokia text{text-anchor:middle}.nokia .n{font:700 27px "DejaVu Sans",sans-serif;letter-spacing:3px;fill:#1b2f6b}.nokia .d{font:400 40px Lalezar;fill:#1b2f6b}.nokia .l{font:700 31px Baloo;fill:#111}.nokia .c{font:700 26px Baloo;fill:#222}.nokia .s{font:400 28px Lalezar;fill:#1c2410}.nokia .s2{font:700 19px Baloo;fill:#1c2410}
 .table{display:grid;grid-template-columns:repeat(6,1fr);border:2px solid #161616;border-radius:4mm;overflow:hidden}.table div{display:flex;align-items:center;justify-content:space-evenly;height:16mm;border:.6px solid #888}.table b,.msg b{font:22pt/1 "DejaVu Sans"}.table span{font-size:22pt;font-weight:700;color:var(--c)}
 .mid{font-size:20pt;text-align:center}.msg{display:flex;flex-wrap:wrap;gap:6mm 9mm;justify-content:center}.w{display:flex;gap:1.6mm}.w div{display:grid;justify-items:center;gap:2mm}.w i{width:13mm;height:13mm;border:2px solid #161616;border-radius:2mm}
 .p3{gap:3mm}.p3 .lead{font-size:12.5pt}.grid,.card{display:grid;grid-template-columns:repeat(4,24mm);grid-auto-rows:24mm;width:96mm}
@@ -160,7 +178,7 @@ header h1{font-size:30pt;text-align:center}.tag{font-weight:700}.tag b{font-fami
 .torn{position:relative;width:281mm;height:194mm;background:#f7ecd0}.torn svg{position:absolute;inset:0;width:100%;height:100%}.txt{position:absolute;inset:0;padding:12mm;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;font-size:22pt;line-height:1.35;font-weight:700}.txt h1{font-size:42pt}.txt b{font:400 27pt/1 Lalezar;color:#a52b22}
 .slots{display:flex;gap:12mm}.slots div{display:grid;justify-items:center;gap:1mm;font-size:15pt}.slots i{width:62mm;height:17mm;background:#fff;border:2.5px solid #161616;border-radius:3mm}.slots .n{width:18mm}
 .g{font-size:11.5pt;gap:3.5mm}.g h1{font-size:28pt}.g h2{font-size:17pt;color:#8c241d}.g ol{padding-inline-start:6mm;display:grid;gap:1.5mm}.g table{border-collapse:collapse;width:100%}.g td,.g th{border:1px solid #888;padding:1.3mm 2.5mm;text-align:start;vertical-align:top}.g th{background:#eee}
-.fin{background:#f7ecd0;padding:4mm 6mm;border-radius:4mm;display:grid;gap:2mm}.big{font:400 25pt/1 Lalezar}.fin td{text-align:center;border-color:#bfa865}.d{font:400 22pt/1 Lalezar}.s td,.s th{padding:.3mm 2.5mm}`;
+.sol{font-size:10.5pt;gap:3mm}.sol td{line-height:1.38}.fin{background:#f7ecd0;padding:4mm 6mm;border-radius:4mm;display:grid;gap:2mm}.big{font:400 25pt/1 Lalezar}.fin td{text-align:center;border-color:#bfa865}.d{font:400 22pt/1 Lalezar}.s td,.s th{padding:.3mm 2.5mm}`;
 
 const doc = b => `<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="utf-8"><style>/*FONTS*/${CSS}</style><body>${b}</body></html>`;
 module.exports = {
