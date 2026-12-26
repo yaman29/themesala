@@ -263,7 +263,7 @@ const chest = `<svg viewBox="0 0 200 170" stroke="#1c2410" stroke-width="6" stro
 const top = (extra = '') => `<div class="top"><h1>لعبة البحث عن الكنز</h1><div class="clock" id="clock" role="timer" aria-label="الوقت الباقي"></div>${extra}<div class="sync" id="sync" role="status"></div></div>`;
 
 const TITLES = ['رسالة الجوال', 'جواب الفزورة', 'كلمة البطاقة', 'صاحبنا اللي عنده الحل'];
-const ASK = ['اكتبوا الكلمة اللي طلعت لكم من الجوال', 'فكّوا الرموز، واكتبوا جواب الفزورة', 'لفّوا البطاقة 4 مرات، واكتبوا آخر كلمة', 'هذي آخر خطوة! لقوا صاحبنا اللي عنده الحل، واكتبوا رقم قميصه في الصندوق الأخير'];
+const ASK = ['اكتبوا الكلمة اللي طلعت لكم من الجوال', 'فكّوا الرموز، واكتبوا جواب الفزورة', 'لفّوا البطاقة 4 مرات، واكتبوا آخر كلمة', 'هذي آخر خطوة! دوروا على صاحبنا اللي عنده الحل، واكتبوا رقم قميصه في الصندوق الأخير'];
 
 const NTH = ['الأول', 'الثاني', 'الثالث', 'الرابع'];
 const pal = t => FRIENDS.find(s => s.n === t.friend).name;
@@ -292,7 +292,7 @@ const V = {
       return `<form class="slot ${k >= N ? 'yes' : ''}" data-slot="${i}" style="--c:${t.color}"><h3>${esc(S.cfg.names[i])}</h3>${k >= N ? `<b class="num">${t.friend}</b><p>صح! صاحبكم ${pal(t)}</p>` : k === N - 1 ? `<input class="ans" id="d${i}" aria-label="رقم ${esc(S.cfg.names[i])}" inputmode="numeric" maxlength="20" autocomplete="off"><div class="msg" id="m${i}" role="status"></div><button class="btn" id="b${i}">تأكيد</button>` : `<b class="num">?</b><p>باقي لهم ${N - 1 - k} قبل الرقم</p>`}</form>`; }).join('')}</div></div><div class="soft"><button id="back" type="button">رجوع للأفرقة</button></div></div></div>`;
   },
   win() {
-    return `<div class="win opened">${chest}<h2>كفو! وصلتوا للكنز</h2><p>قولوها كلكم بصوت واحد: ${FINAL.sentence.join(' ')}!</p><p>وصلتوا في ${fmt(used())} دقيقة</p><button class="btn" id="back">الشاشة الرئيسية</button></div>` + Array.from({ length: 40 }, (_, i) => `<span class="bit" style="left:${(i * 37) % 100}%;background:${['#c92f27', '#1c58b8', '#11713f', '#ffb81c'][i % 4]};animation-delay:${-(i * .37) % 4}s"></span>`).join('');
+    return `<div class="win opened">${chest}<h2>كفو! وصلتوا للكنز</h2><p>وصلتوا في ${fmt(used())} دقيقة</p><button class="btn" id="back">الشاشة الرئيسية</button></div>` + Array.from({ length: 40 }, (_, i) => `<span class="bit" style="left:${(i * 37) % 100}%;background:${['#c92f27', '#1c58b8', '#11713f', '#ffb81c'][i % 4]};animation-delay:${-(i * .37) % 4}s"></span>`).join('');
   },
   pin() {
     return top('<button class="btn line" id="back">رجوع</button>') + `<div class="stage"><form id="f" class="lcd" style="padding:32px;width:min(100%,440px)"><h2>إعدادات الأستاذ</h2><label for="pin">الرمز السري</label><input class="ans" id="pin" type="password" inputmode="numeric" autocomplete="off"><div class="msg" id="msg" role="status"></div><button class="btn" id="try">دخول</button></form></div>`;

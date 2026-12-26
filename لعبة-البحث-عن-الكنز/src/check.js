@@ -1,6 +1,6 @@
 // يتأكد أن كل لغز يعطي الحل الصحيح فعلًا
 const assert = require('assert');
-const { KEYPAD, TEAMS, FRIENDS, FINAL } = require('./data.js');
+const { KEYPAD, TEAMS, FRIENDS } = require('./data.js');
 const rot = ([r, c]) => [c, 3 - r];
 function grid(t) {
   const g = Array.from({ length: 4 }, () => Array(4).fill(null));
@@ -34,8 +34,6 @@ function check() {
     const m = FRIENDS.filter(s => String([s.glasses, s.hat, s.bag]) === String(want[t.id]));
     assert.deepEqual(m.map(s => s.n), [t.friend]);
   }
-  const by = id => TEAMS.find(t => t.id === id);
-  assert.deepEqual(FINAL.order.map(id => by(id).grille[3]), FINAL.sentence);
   return TEAMS.map(t => `${t.name} ${t.friend}`).join('، ');
 }
 module.exports = { grid, check };

@@ -1,5 +1,5 @@
 // يولّد صفحات الطباعة
-const { KEYPAD, TEAMS, FRIENDS, FINAL, ITEMS } = require('./data.js');
+const { KEYPAD, TEAMS, FRIENDS, ITEMS } = require('./data.js');
 const { grid, check } = require('./check.js');
 check();
 const SYM = [...'★☀☂☎☾♥♠♣♦♪⚓✈✂✉✿❄▲■●✚☺⚡♛♞☕⚑⌛∞☘☁'];
@@ -111,7 +111,7 @@ const guide = `<section class="page g"><h1>لعبة البحث عن الكنز: 
 <tr><td>2. الرموز</td><td>يفكون الرموز ويحلون الفزورة</td><td>جواب الفزورة</td><td>${ITEMS[1]}، ومعها البطاقة المقصوصة</td><td>4 د</td></tr>
 <tr><td>3. البطاقة</td><td>يلفونها 4 مرات</td><td>الكلمة الأخيرة</td><td>${ITEMS[2]}</td><td>3 د</td></tr>
 <tr><td>4. صاحبنا</td><td>يقرأون الوصف بالمراية ويلقون صاحبهم</td><td>رقم قميصه في «الصندوق الأخير»، عند اسم فريقهم</td><td>–</td><td>4 د</td></tr>
-<tr><td>النهاية</td><td>كل فريق رقمه صح يتلوّن مربعه بلون فريقه. لما تصح الأرقام الثلاثة ينفتح الصندوق، ويقولون الجملة كلهم بصوت واحد</td><td>–</td><td>شاشة «كفو! وصلتوا للكنز»</td><td>2 د</td></tr></table>
+<tr><td>النهاية</td><td>كل فريق رقمه صح يتلوّن مربعه بلون فريقه. لما تصح الأرقام الثلاثة ينفتح الصندوق</td><td>–</td><td>شاشة «كفو! وصلتوا للكنز»</td><td>2 د</td></tr></table>
 <p>الأوقات تقديرية. إذا علّق فريق، فيه زر تلميح لكل لغز في الشاشة، وتقدر تقدّم الفريق مرحلة من الإعدادات. بعد المحاولة الغلط في لغز «صاحبنا» ينتظر الفريق 15 ثانية، عشان يفكرون وما يخمنون.</p><h2>المبدأ</h2><p>طلب المساعدة مو عيب، والصديق الحقيقي يساعد غيره. بعد اللعب اسألهم: مين ساعدك اليوم؟ وكيف تقدر تساعد صاحبك؟</p></section>
 <section class="page g sol"><h1>الحلول</h1>
 <table><tr><th></th>${TEAMS.map(t => `<th style="color:${t.color}">${t.shape} ${t.name}</th>`).join('')}</tr>
@@ -121,7 +121,7 @@ const guide = `<section class="page g"><h1>لعبة البحث عن الكنز: 
 <tr><td>4. وصف صاحبنا</td>${TEAMS.map(t => `<td>${t.clues.map(c => '• ' + c).join('<br>')}<br><b>${FRIENDS.find(s => s.n === t.friend).name}، رقم ${t.friend}</b></td>`).join('')}</tr>
 <tr><td>التلميحات</td>${TEAMS.map(t => `<td>1: ${t.hints[0].split('والكلمة: ').pop()}<br>2: ${t.hints[1]}</td>`).join('')}</tr></table>
 <div class="fin"><h2>الصندوق الأخير</h2><table><tr>${TEAMS.map(t => `<td>${t.name}<br><b class="d">${t.friend}</b></td>`).join('')}</tr></table>
-<p>لما تصح الأرقام الثلاثة تطلع: «كفو! وصلتوا للكنز»، وتحتها كلمات البطاقة مع بعض: <b>«${FINAL.sentence.join(' ')}»</b>.</p></div>
+<p>لما تصح الأرقام الثلاثة تطلع: «كفو! وصلتوا للكنز».</p></div>
 <h2>الأصدقاء</h2><table class="s"><tr><th>الرقم</th><th>الاسم</th><th>نظارة</th><th>قبعة</th><th>شنطة</th></tr>${FRIENDS.map(s => `<tr><td>${s.n}</td><td>${s.name}</td>${[s.glasses, s.hat, s.bag].map(x => `<td>${x ? '✓' : '–'}</td>`).join('')}</tr>`).join('')}</table></section>`;
 
 const row = (h, f) => `<tr><td><b>${h}</b></td>${TEAMS.map(t => `<td>${f(t)}</td>`).join('')}</tr>`;
@@ -144,7 +144,7 @@ const flow = `<section class="page g flow"><h1>لعبة البحث عن الكن
 <tr><td><b>3. البطاقة</b></td><td>يلف البطاقة 4 مرات ويقرأ الحروف</td><td>آخر كلمة تطلع</td><td>ورقة 4</td></tr>
 <tr><td><b>4. صاحبنا</b></td><td>يقرأ الوصف بالمراية ويلقى الصديق</td><td>رقم القميص، في <b>«الصندوق الأخير»</b> عند اسم فريقه</td><td>–</td></tr></table>
 <p><b>القاعدة:</b> لا تعطي الفريق الورقة اللي بعدها إلا لما تشوف في شاشته «أحسنتم! خذوا السؤال ... من الأستاذ».</p>
-<p><b>النهاية:</b> لما تصح أرقام الأفرقة الثلاثة تطلع عند الكل «كفو! وصلتوا للكنز»، ويقولون بصوت واحد: <b>«${FINAL.sentence.join(' ')}!»</b></p>
+<p><b>النهاية:</b> لما تصح أرقام الأفرقة الثلاثة تطلع عند الكل «كفو! وصلتوا للكنز».</p>
 <h2>الحلول</h2><table><tr><th></th>${TEAMS.map(t => `<th style="color:${t.color}">${t.shape} ${t.name}</th>`).join('')}</tr>
 ${row('1. الجوال', t => t.word)}${row('2. الفزورة', t => t.answer)}${row('3. البطاقة', t => t.grille[3])}${row('4. صاحبنا', t => `${t.friend} (${FRIENDS.find(f => f.n === t.friend).name})`)}</table>
 <h2>لو صار شي</h2><ul>
