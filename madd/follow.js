@@ -14,11 +14,12 @@
      (ومنها الغنة والطبيعي)، والمنفصل والعارض بمقدار واحد، والمتصل بحسب الوجه المختار من وحدتهما. */
   function scale(sheikh, muttasil) {
     COUNT.muttasil = muttasil;
-    return { tabii: sheikh.tabii, ghunnah: sheikh.ghunnah, leen: sheikh.leen, lazim: sheikh.lazim, munfasil: sheikh.four, arid: sheikh.four, muttasil: sheikh.four / 4 * muttasil };
+    return { tabii: sheikh.tabii, ghunnah: sheikh.ghunnah, ghunnah1: sheikh.ghunnah1, ghunnah2: sheikh.ghunnah2, leen: sheikh.leen, lazim: sheikh.lazim, munfasil: sheikh.four, arid: sheikh.four, muttasil: sheikh.four / 4 * muttasil };
   }
-  // مراتب الغنة: أكملها في المشدد، ثم المدغم، ثم المخفى والمقلوب
-  const RANK = { noon: 1, meem: 1, idgham: 2, idgham_shafawi: 2, ikhfa: 3, iqlab: 3, ikhfa_shafawi: 3 }, LONG = { 1: 1.03, 2: 1, 3: 0.95 };
-  const span = (ref, type, rule) => ref[type] * (type === 'ghunnah' ? LONG[RANK[rule]] || 1 : 1);
+  /* مراتب الغنة على تقسيم الشيخ أيمن سويد: 1 أكمل ما تكون (المشدد والإدغام الكامل)،
+     2 كاملة (الإخفاء والإقلاب والإدغام الناقص). وزمن كل مرتبة من تلاوته. الناقصة والأنقص لا تُمد فلا تُعرض. */
+  const RANK = { noon: 1, meem: 1, idgham: 1, idgham_shafawi: 1, idgham_naqis: 2, ikhfa: 2, iqlab: 2, ikhfa_shafawi: 2 };
+  const span = (ref, type, rule) => (type === 'ghunnah' && ref['ghunnah' + RANK[rule]]) || ref[type];
   function wmedian(v) { v = v.slice().sort((a, b) => a[0] - b[0]); let h = v.reduce((s, x) => s + x[1], 0) / 2; for (const [x, w] of v) if ((h -= w) <= 0) return x; return 1; }
 
   // متوسط 4 إطارات من الكاشف: 10 معاملات طيفية + الجهر

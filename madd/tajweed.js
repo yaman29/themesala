@@ -28,7 +28,7 @@
     return out;
   }
   // حكم النون الساكنة والتنوين بحسب ما بعدها. x في الحدث: 1 يحتاج الكلمة التالية، -1 السابقة
-  const nun = (l, apart) => (l.c === 'ب' ? 'iqlab' : 'يومن'.includes(l.c) && apart ? 'idgham' : 'ikhfa');
+  const nun = (l, apart) => (l.c === 'ب' ? 'iqlab' : 'يو'.includes(l.c) && apart ? 'idgham_naqis' : 'ikhfa');
   const has = (l, m) => !!l && l.m.includes(m);
   const vowelled = l => /[\u064B-\u0650]/.test(l.m);
   const isHamza = l => !!l && HAMZAS.includes(l.c);

@@ -2,7 +2,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const NAMES = { muttasil: 'متصل', munfasil: 'منفصل', arid: 'عارض للسكون', leen: 'لين عارض', lazim: 'لازم', tabii: 'طبيعي', ghunnah: 'غنة' };
-  const RULES = { noon: ['نون مشددة', ''], meem: ['ميم مشددة', ''], ikhfa: ['إخفاء', 'عند الوصل فقط'], idgham: ['إدغام بغنة', 'عند الوصل فقط'], iqlab: ['إقلاب', 'عند الوصل فقط'], ikhfa_shafawi: ['إخفاء شفوي', 'عند الوصل فقط'], idgham_shafawi: ['إدغام شفوي', 'عند الوصل فقط'] };
+  const RULES = { noon: ['نون مشددة', ''], meem: ['ميم مشددة', ''], ikhfa: ['إخفاء', 'عند الوصل فقط'], idgham: ['إدغام كامل', 'عند الوصل فقط'], idgham_naqis: ['إدغام ناقص', 'عند الوصل فقط'], iqlab: ['إقلاب', 'عند الوصل فقط'], ikhfa_shafawi: ['إخفاء شفوي', 'عند الوصل فقط'], idgham_shafawi: ['إدغام شفوي', 'عند الوصل فقط'] };
   const ar = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]), one = x => (Math.round(x * 10) / 10).toFixed(1);
   const TOL = 0.16, NEAR = 0.26, GAP = 0.06, SCALE = 7.5;
   const load = () => { try { return JSON.parse(localStorage.getItem('mizan')) || {}; } catch { return {}; } };
@@ -98,7 +98,7 @@
   const nodeOf = (a, i) => document.querySelector(`.w[data-a="${a}"][data-i="${i}"]`);
   const fail = () => { $('msg').textContent = 'تعذر تحميل صوت الشيخ. تأكد من الاتصال وجرّب مرة ثانية.'; };
   // «سَفَرٍ فَعِدَّةٌ»: الحكم بين كلمتين يُكتب بهما معًا
-  function ruleText(y, e) { const [n, c] = RULES[e.rule], a = Math.max(0, e.x === -1 ? e.w - 1 : e.w), b = Math.min(y.w.length - 1, e.x === 1 ? e.w + 1 : e.w); return `${y.text.slice(y.w[a][0], y.w[b][1])}: ${n}، ${['', 'أكمل مراتب الغنة', 'المرتبة الثانية من الغنة', 'المرتبة الثالثة من الغنة'][Follow.RANK[e.rule]]}${c && a !== b ? '، ' + c : ''}`; }
+  function ruleText(y, e) { const [n, c] = RULES[e.rule], a = Math.max(0, e.x === -1 ? e.w - 1 : e.w), b = Math.min(y.w.length - 1, e.x === 1 ? e.w + 1 : e.w); return `${y.text.slice(y.w[a][0], y.w[b][1])}: ${n}، ${['', 'غنة أكمل ما تكون', 'غنة كاملة'][Follow.RANK[e.rule]]}${c && a !== b ? '، ' + c : ''}`; }
   async function hearWord(a, i) {
     halt(); session('playback'); audio(); const job = playing = {}, n = nodeOf(a, i), y = by[a], w = y.w[i];
     if (!(a >= sel && a < sel + count)) select(a);
