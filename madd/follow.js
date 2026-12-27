@@ -1,0 +1,151 @@
+/* يتابع القارئ لحظة بلحظة: يحاذي بصمة صوته مع بصمة تلاوة الشيخ لنفس الآيات (فيتربي)،
+   فيعرف الكلمة التي يقرؤها الآن، ويتحمل اختلاف السرعة والوقف وإعادة الكلمات.
+   ثم يقيس كل مد على ميزان الشيخ بعد القسمة على سرعة القارئ. */
+(function (root) {
+  'use strict';
+  const C = 10, STEP = 4, DIM = 21;       // خطوة = 4 إطارات = 40 مللي ثانية
+  const JUMP = 7, SKIP = [0.12, 0, 0.12, 0.45], GARBAGE = 1.02;
+  const COUNT = { tabii: 2, ghunnah: 2, muttasil: 5, munfasil: 4, arid: 4, leen: 4, lazim: 6 };
+
+  /* الميزان: زمن كل نوع بالثواني على سرعة الشيخ. كل الأنواع بنسبها المقيسة من تلاوته
+     (ومنها الغنة والطبيعي)، والمنفصل والعارض بمقدار واحد، والمتصل بحسب الوجه المختار من وحدتهما. */
+  function scale(sheikh, muttasil) {
+    COUNT.muttasil = muttasil;
+    return { tabii: sheikh.tabii, ghunnah: sheikh.ghunnah, leen: sheikh.leen, lazim: sheikh.lazim, munfasil: sheikh.four, arid: sheikh.four, muttasil: sheikh.four / 4 * muttasil };
+  }
+  function wmedian(v) { v = v.slice().sort((a, b) => a[0] - b[0]); let h = v.reduce((s, x) => s + x[1], 0) / 2; for (const [x, w] of v) if ((h -= w) <= 0) return x; return 1; }
+
+  // متوسط 4 إطارات من الكاشف: 10 معاملات طيفية + الجهر
+  function pack(f, i) { const o = new Float32Array(C + 1); for (let j = i; j < i + STEP; j++) { for (let q = 0; q < C; q++) o[q] += f[j].c[q] / STEP; o[C] += f[j].v / STEP; } return o; }
+  // يضيف التغيّر عن الخطوة السابقة ويوحّد المقاييس. mu, sd متوسط القارئ وانحرافه
+  const DW = 0.6, VW = 0.8;
+  function vec(x, prev, mu, sd, out, at) {
+    for (let q = 0; q < C; q++) { out[at + q] = (x[q] - mu[q]) / sd[q]; out[at + C + q] = DW * (x[q] - (prev || x)[q]) / sd[q]; }
+    out[at + 2 * C] = VW * (x[C] - 0.8) * 4;
+  }
+
+  class Follower {
+    /* ayat من data، ref الميزان، k آخر سرعة معروفة للقارئ */
+    constructor(ayat, ref, k) {
+      this.ayat = ayat; this.ref = ref; this.k0 = k || 1; this.k = this.k0; this.trust = k ? 6 : 2;
+      this.E = []; this.words = []; const F = []; let base = 0;
+      ayat.forEach((y, yi) => {
+        const raw = root.atob ? Uint8Array.from(root.atob(y.tpl), c => c.charCodeAt(0)) : Buffer.from(y.tpl, 'base64'), n = raw.length / (C + 1);
+        for (let i = 0; i < n; i++) { const x = new Float32Array(C + 1); for (let q = 0; q < C; q++) x[q] = ((raw[i * (C + 1) + q] << 24) >> 24) * 0.75; x[C] = raw[i * (C + 1) + C] / 200; F.push(x); }
+        y.wf.forEach((s, w) => this.words.push({ yi, a: y.a, w, s: base + s, e: base + (y.wf[w + 1] ?? n) }));
+        y.ev.forEach(e => this.E.push(Object.assign({}, e, { a: y.a, from: base + e.f, to: base + e.f + (e.sh ? e.sh[1] : 0.2) / 0.04, big: !['tabii', 'ghunnah'].includes(e.t) })));
+        base += n;
+      });
+      this.n = base; this.edges = this.words.map(w => w.s); this.wordAt = new Int32Array(base); this.words.forEach((w, i) => this.wordAt.fill(i, w.s, w.e));
+      const [mu, sd] = stats(F); this.T = new Float32Array(base * DIM); F.forEach((x, i) => vec(x, F[i - 1], mu, sd, this.T, i * DIM));
+      this.sd = sd; this.sum = mu.map(x => x * 40); this.sq = mu.map((x, q) => (x * x + sd[q] * sd[q]) * 40); this.cnt = 40;      // نبدأ بمتوسط الشيخ ثم نتعلم صوت القارئ
+      this.D = new Float32Array(base).fill(1e9); this.G = 0; this.bt = []; this.src = []; this.time = []; this.trail = []; this.nf = 0; this.quiet = 99; this.prev = null; this.pos = 0; this.map = []; this.seen = 0;
+    }
+    level(det) { const hi = det.peak ?? -30, lo = det.floor ?? -60; return hi - (det.low ?? -60) < 12 ? 0 : Math.min(hi - 20, Math.max(lo + (hi - lo) * 0.35, hi - 32)); }
+    // تُستدعى بعد كل دفعة صوت
+    update(det) {
+      const f = det.f;
+      for (; this.nf + STEP <= f.length; this.nf += STEP) {
+        let loud = 0; const th = this.level(det); for (let j = 0; j < STEP; j++) loud += f[this.nf + j].db > th ? 1 : 0;
+        if (loud < 2) { this.quiet++; continue; }
+        const x = pack(f, this.nf); (this.X ??= []).push(x);
+        if (this.fixed) { this.step(x, this.fixed[0], this.fixed[1], this.quiet >= 7, this.nf); this.quiet = 0; continue; }
+        this.cnt++; const mu = [], sd = [];
+        for (let q = 0; q < C; q++) { this.sum[q] += x[q]; this.sq[q] += x[q] * x[q]; mu[q] = this.sum[q] / this.cnt; sd[q] = Math.sqrt(Math.max(4, this.sq[q] / this.cnt - mu[q] * mu[q])); }
+        this.step(x, mu, sd, this.quiet >= 7, this.nf); this.quiet = 0;
+      }
+      for (; this.seen < det.segments.length; this.seen++) { const s = det.segments[this.seen]; const mid = Math.round((s.start + s.end) * 50); let j = this.time.length - 1; while (j > 0 && this.time[j] > mid) j--; if (j >= 0) this.assign(s, this.trail[j]); }
+    }
+    step(x, mu, sd, paused, nf) {
+      const n = this.n, u = this.u ??= new Float32Array(DIM), D = this.D, N = this.D2 ??= new Float32Array(n), T = this.T, b = new Uint8Array(n);
+      vec(x, paused ? null : this.prev, mu, sd, u, 0); this.prev = x;
+      // أفضل نهاية كلمة قبل السكتة، ومنها يُسمح بالرجوع أو التقدم
+      let bs = -1, bv = 1e9; if (paused) for (let i = 0; i < n; i++) { const w = this.words[this.wordAt[i]], v = D[i] + 0.25 * Math.min(12, w.e - 1 - i); if (v < bv) { bv = v; bs = i; } }
+      let best = 1e9, at = 0;
+      for (let i = 0; i < n; i++) {
+        let c = D[i] + SKIP[0], k = 0; if (i && D[i - 1] < c) { c = D[i - 1]; k = 1; } if (i > 1 && D[i - 2] + SKIP[2] < c) { c = D[i - 2] + SKIP[2]; k = 2; } if (i > 2 && D[i - 3] + SKIP[3] < c) { c = D[i - 3] + SKIP[3]; k = 3; }
+        N[i] = c; b[i] = k;
+      }
+      for (const s of this.edges) { // بدايات الكلمات: بداية القراءة، أو رجوع بعد وقفة
+        const g = this.G + (s ? 4 + Math.min(12, 0.02 * s) : 0); if (g < N[s] && (paused || !this.bt.length || s === 0)) { N[s] = g; b[s] = 5; }
+        if (paused) { const cur = this.wordAt[bs], w = this.wordAt[s], j = bv + (w === cur + 1 ? 0 : w <= cur ? JUMP + 0.05 * (cur - w) : JUMP + 6 + (w - cur)); if (j < N[s]) { N[s] = j; b[s] = 4; } }
+      }
+      for (let i = 0; i < n; i++) {
+        if (N[i] > 1e8) continue; let d = 0; const o = i * DIM; for (let q = 0; q < DIM; q++) { const y = u[q] - T[o + q]; d += y * y; }
+        N[i] += Math.min(3, Math.sqrt(d / DIM)); if (N[i] < best) { best = N[i]; at = i; }
+      }
+      this.G += GARBAGE; for (let i = 0; i < n; i++) N[i] -= best; this.G -= best; this.total = (this.total || 0) + best;
+      this.D = N; this.D2 = D; this.bt.push(b); this.src.push(bs); this.time.push(nf); this.trail.push(at); this.pos = at; this.started = this.G > 0;
+    }
+    // المسار النهائي: لكل خطوة موضعها في تلاوة الشيخ (-1 قبل بداية الآية)
+    path() {
+      const out = new Int32Array(this.bt.length); let i = this.pos;
+      for (let t = this.bt.length - 1; t >= 0; t--) { out[t] = i; if (i < 0) continue; const k = this.bt[t][i]; i = k === 5 ? -1 : k === 4 ? this.src[t] : i - k; }
+      return out;
+    }
+    // المد الأقرب لموضع معين. long: الصوت أطول من الطبيعي
+    pick(i, dur, slack = 9, live) {
+      let r = null, best = slack; const long = dur > this.ref.tabii * this.k * 1.7, W = this.words[this.wordAt[i]];
+      for (const e of this.E) {
+        if (e.from - i > 40) break;
+        let c = i < e.from ? e.from - i : i > e.to ? i - e.to : 0; if (!(W.a === e.a && W.w === e.w)) c += live ? 1 : 3;
+        if (long && e.t === 'tabii') c += !e.maybe ? 9 : live && this.words[this.wordAt[e.from]].e - e.to > 8 ? 9 : 4;
+        if (long && e.t === 'ghunnah') c += 12 * Math.max(0, dur / (this.ref.ghunnah * this.k) - 1.05); if (e.only) c += live ? 6 : 2;
+        if (c < best) { best = c; r = e; }
+      }
+      return r;
+    }
+    // يحدّث سرعة القارئ من كل مد عرفناه
+    assign(s, i) {
+      const e = this.pick(i, s.dur, 3); if (!e || e.only || s.dur < 0.6 * this.ref[e.t] * this.k0) return;
+      this.map.push([s.dur / this.ref[e.t], e.big ? 3 : 0.4, e]); if (e.maybe && s.dur > 1.5 * this.ref.tabii * this.k) { this.map.pop(); return; }
+      this.k = Math.min(3, Math.max(0.3, wmedian(this.map.slice(-40).concat([[this.k0, this.trust]]))));
+    }
+    // للشاشة: المد الجاري (إن كان يمد الآن) والقادم
+    now(det) {
+      const seg = det.seg, dur = seg ? det.time - seg.a * 0.01 + 0.03 : 0, i = this.pos, cur = seg ? this.pick(i, dur, 16, true) : null;
+      const next = this.E.find(e => e.from >= i - 2 && e !== cur && !e.only && e.t !== 'tabii') || null;
+      return { word: this.words[this.wordAt[i]], cur, next, dur };
+    }
+    /* الحكم النهائي: يعيد { k, items, fit } أو null */
+    measure(det) {
+      if (!this.fixed && this.X && this.X.length > 20) { // إعادة المحاذاة بعد أن عرفنا صوت القارئ كاملًا
+        const again = new Follower(this.ayat, this.ref, this.k); again.k0 = this.k0; again.trust = this.trust; again.fixed = stats(this.X); again.update(det); return again.measure(det);
+      }
+      const p = this.path(), t = this.time; if (!p.length) return null;
+      const idx = new Map(); t.forEach((x, i) => { for (let j = 0; j < STEP; j++) idx.set(x + j, i); });
+      const f = det.f, th = this.level(det), got = [];
+      for (const s of det.segments) {
+        const a = Math.round(s.start * 100) + 2, b = Math.round(s.end * 100) - 4, hits = []; for (let x = a; x < Math.max(b, a + 1); x += 2) { const i = idx.get(x); if (i !== undefined && p[i] >= 0) hits.push(p[i]); }
+        if (!hits.length) continue; hits.sort((x, y) => x - y);
+        let gap = 0, bg = 0; for (let x = b, e = b + 134; x < e; x++) { if (x >= f.length || f[x].db <= th) bg = Math.max(bg, ++gap); else gap = 0; }
+        got.push({ s, i: hits[hits.length >> 1], pause: bg >= 32, rep: idx.get(a) });
+      }
+      let k = this.k, items = [];
+      for (let it = 0; it < 4; it++) {
+        this.k = k; const best = new Map();
+        for (const g of got) {
+          const e = this.pick(g.i, g.s.dur, 12); if (!e) continue;
+          const stop = g.pause && this.words[this.wordAt[g.i]].w === e.w, type = stop && e.maybe && g.s.dur > Math.sqrt(this.ref.tabii * this.ref[e.maybe]) * k ? e.maybe : e.t;
+          if (e.only && type !== e.maybe) continue; if (e.only && !stop) continue;
+          // لو تقطع المد الواحد إلى صوتين نأخذ الأطول، ولو أعاده القارئ نأخذ الإعادتين
+          const key = this.E.indexOf(e) + ':' + this.turn(g.rep, p), o = best.get(key); if (!o || o.g.s.dur < g.s.dur) best.set(key, { g, e, type });
+        }
+        items = [...best.values()]; if (!items.length) return null;
+        // الميزان هو المدود الطويلة نفسها متى كثرت، والطبيعي والغنة وسرعته السابقة تسند القراءة القصيرة
+        const big = items.filter(x => COUNT[x.type] > 2).length > 2 ? 3 : 1;
+        const nk = wmedian(items.map(({ g, type }) => [g.s.dur / this.ref[type], COUNT[type] > 2 ? big : 0.3]).concat(this.trust > 2 ? [[this.k0, 2]] : [])); if (Math.abs(nk / k - 1) < 0.005) break; k = Math.min(3, Math.max(0.3, nk));
+      }
+      const heard = new Set(p.filter(i => i >= 0).map(i => this.wordAt[i]));
+      return { k, heard: heard.size / this.words.length, fit: this.total / p.length, items: items.sort((a, b) => a.g.s.start - b.g.s.start).map(({ g, e, type }) => ({ ayah: e.a, w: e.w, type, count: COUNT[type], sh: e.sh, start: g.s.start, end: g.s.end, dur: g.s.dur, h: COUNT[type] * g.s.dur / (this.ref[type] * k) })) };
+    }
+    // رقم المقطع بين كل رجوع وآخر، للتمييز بين المد وإعادته
+    turn(i, p) { let n = 0; for (let t = 1; t <= i; t++) if (p[t] < p[t - 1] - 3) n++; return n; }
+  }
+  function stats(F) {
+    const mu = new Array(C).fill(0), sd = new Array(C).fill(0); F.forEach(x => { for (let q = 0; q < C; q++) mu[q] += x[q] / F.length; }); F.forEach(x => { for (let q = 0; q < C; q++) sd[q] += (x[q] - mu[q]) ** 2 / F.length; });
+    return [mu, sd.map(x => Math.sqrt(Math.max(4, x)))];
+  }
+  root.Follow = { Follower, scale, pack, stats, COUNT, STEP };
+  if (typeof module !== 'undefined') module.exports = root.Follow;
+})(typeof self !== 'undefined' ? self : globalThis);
