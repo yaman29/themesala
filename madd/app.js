@@ -71,7 +71,8 @@
     return ctx;
   }
   const session = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch { /* غير مدعوم */ } }; // حتى يُسمع الصوت مع وضع الصامت في الآيفون
-  const url = a => `https://everyayah.com/data/Ayman_Sowaid_64kbps/002${String(a).padStart(3, '0')}.mp3`;
+  const AUDIO = document.documentElement.dataset.audio || 'https://everyayah.com/data/Ayman_Sowaid_64kbps/'; // data-audio لنسخة تحمل ملفات الصوت معها
+  const url = a => `${AUDIO}002${String(a).padStart(3, '0')}.mp3`;
   function sheikh(a) {
     if (!cache.has(a)) {
       const p = fetch(url(a)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => audio().decodeAudioData(b));
@@ -148,7 +149,7 @@
       await c.resume(); begin(c, stream, list);
     } catch (e) {
       stream?.getTracks().forEach(t => t.stop()); session('playback');
-      $('msg').textContent = e?.name === 'NotFoundError' ? 'ما لقيت ميكروفون في الجهاز.' : e?.name === 'NotAllowedError' || !navigator.mediaDevices ? 'اسمح للموقع باستخدام الميكروفون من إعدادات المتصفح، ثم اضغط «اقرأ».' : 'تعذر البدء. تأكد من الاتصال وجرّب مرة ثانية.';
+      $('msg').textContent = e?.name === 'NotFoundError' ? 'ما لقيت ميكروفون في الجهاز.' : e?.name === 'NotAllowedError' || !navigator.mediaDevices ? 'اسمح باستخدام الميكروفون ثم اضغط «اقرأ» مرة ثانية. وإن كنت داخل تطبيق Claude، افتح الصفحة من متصفح Chrome أو Safari.' : 'تعذر البدء. تأكد من الاتصال وجرّب مرة ثانية.';
     } finally { $('read').disabled = false; }
   }
   const track = (warp, list) => ({ warp, det: new Detector({ warp }), fo: new Follow.Follower(list, ref, saved.k) });
