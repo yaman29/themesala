@@ -98,7 +98,7 @@
   const nodeOf = (a, i) => document.querySelector(`.w[data-a="${a}"][data-i="${i}"]`);
   const fail = () => { $('msg').textContent = 'تعذر تحميل صوت الشيخ. تأكد من الاتصال وجرّب مرة ثانية.'; };
   // «سَفَرٍ فَعِدَّةٌ»: الحكم بين كلمتين يُكتب بهما معًا
-  function ruleText(y, e) { const [n, c] = RULES[e.rule], a = Math.max(0, e.x === -1 ? e.w - 1 : e.w), b = Math.min(y.w.length - 1, e.x === 1 ? e.w + 1 : e.w); return `${y.text.slice(y.w[a][0], y.w[b][1])}: ${n}، غنة${c && a !== b ? ' ' + c : ''}`; }
+  function ruleText(y, e) { const [n, c] = RULES[e.rule], a = Math.max(0, e.x === -1 ? e.w - 1 : e.w), b = Math.min(y.w.length - 1, e.x === 1 ? e.w + 1 : e.w); return `${y.text.slice(y.w[a][0], y.w[b][1])}: ${n}، ${['', 'أكمل مراتب الغنة', 'المرتبة الثانية من الغنة', 'المرتبة الثالثة من الغنة'][Follow.RANK[e.rule]]}${c && a !== b ? '، ' + c : ''}`; }
   async function hearWord(a, i) {
     halt(); session('playback'); audio(); const job = playing = {}, n = nodeOf(a, i), y = by[a], w = y.w[i];
     if (!(a >= sel && a < sel + count)) select(a);
@@ -148,7 +148,7 @@
     set('cue', now > 3 && u.top < 0.004 ? 'ما يوصلني صوت' : !e ? '' : !dur ? 'القادم' : q > 1 + TOL ? 'زدت' : q >= 1 - TOL / 2 ? 'قف هنا' : 'مدّ');
     // الغنة في سطرها، من لحظة حرفها إلى نهايته
     if (u.gh && u.dur > 0.18) r.gh = { e: u.gh, dur: u.dur, at: now }; const g = r.gh && now - r.gh.at < 0.35 ? r.gh : null;
-    set('gh', g ? `${RULES[g.e.rule][0]}: ${g.dur >= ref.ghunnah * k * 0.9 ? 'تمّت الغنة' : 'غُنّ'}` : ''); $('ghb').style.setProperty('--f', g ? Math.min(1, g.dur / (ref.ghunnah * k)) : 0);
+    set('gh', g ? `${RULES[g.e.rule][0]}: ${g.dur >= Follow.span(ref, 'ghunnah', g.e.rule) * k * 0.9 ? 'تمّت الغنة' : 'غُنّ'}` : ''); $('ghb').style.setProperty('--f', g ? Math.min(1, g.dur / (Follow.span(ref, 'ghunnah', g.e.rule) * k)) : 0);
     const w = u.word ? nodeOf(u.word.a, u.word.w) : null; if (w !== r.on) { r.on?.classList.remove('on'); w?.classList.add('on'); if (w) { const b = w.getBoundingClientRect(); if (b.top < 60 || b.bottom > innerHeight - $('dock').offsetHeight - 20) w.scrollIntoView({ block: 'center', behavior: 'smooth' }); } r.on = w; }
   }
   async function start() {
@@ -236,7 +236,7 @@
   }
   function report() {
     const mine = !!result, list = mine ? result.list : range();
-    const all = mine ? result.items : list.flatMap(y => y.ev.filter(e => e.sh).map(e => ({ rule: e.rule, ayah: y.a, w: e.w, type: e.sh[2], count: Follow.COUNT[e.sh[2]], a: e.a, b: e.b, sh: e.sh, h: Follow.COUNT[e.sh[2]] * e.sh[1] / ref[e.sh[2]] })));
+    const all = mine ? result.items : list.flatMap(y => y.ev.filter(e => e.sh).map(e => ({ rule: e.rule, ayah: y.a, w: e.w, type: e.sh[2], count: Follow.COUNT[e.sh[2]], a: e.a, b: e.b, sh: e.sh, h: Follow.COUNT[e.sh[2]] * e.sh[1] / Follow.span(ref, e.sh[2], e.rule) })));
     const long = all.filter(x => x.count > 2), gh = all.filter(x => x.type === 'ghunnah').map(x => x.h / 2), four = long.filter(x => x.count === 4 && x.type !== 'leen').map(x => x.h), short = all.filter(x => x.type === 'tabii').map(x => x.h);
     const name = list.length > 1 ? `الآيات ${list[0].a} إلى ${list.at(-1).a}` : `الآية ${list[0].a}`;
     if (!mine) { $('head').textContent = `مدود الشيخ أيمن في ${name}`; $('say').textContent = long.length ? 'هذه مدوده الفعلية. اضغط «اقرأ» واقرأ بسرعتك أنت، والمقياس هو النسبة بين المدود.' : 'ما في هذه الآية مد طويل. زد آية من الأسفل.'; }
