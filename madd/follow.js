@@ -125,7 +125,7 @@
     }
     // يحدّث سرعة القارئ من كل مد عرفناه
     assign(s, i) {
-      const e = this.pick(i, s.dur, 3); if (s.dur > 0.2) { const q = this.pick(i, s.dur, 12, true); if (q && q.t !== 'ghunnah') this.past = { e: q, end: s.end }; }
+      const e = this.pick(i, s.dur, 3); if (s.dur > 0.2) { const q = this.pick(i, s.dur, 12, true); if (q && q.t !== 'ghunnah' && i >= q.from - 1) this.past = { e: q, end: s.end }; }
       if (!e || e.only || s.dur < 0.6 * this.ref[e.t] * this.k0) return;
       this.map.push([s.dur / this.ref[e.t], e.big ? 3 : 0.4, e]); if (e.maybe && s.dur > 1.5 * this.ref.tabii * this.k) { this.map.pop(); return; }
       this.k = Math.min(3, Math.max(0.3, wmedian(this.map.slice(-40).concat([[this.k0, this.trust]]))));
