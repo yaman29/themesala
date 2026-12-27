@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>سالم المحزري، محاسب أول</title>
+<meta name="claude:search" content="Arabic portfolio site for Salem Almahzari, a senior accountant in Riyadh who takes freelance accounting projects. Shows past projects, services set out as a ledger, accounting systems, experience and contact links. White page with deep oxblood bands and a drawing of 2,770 land plots.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="محاسب أول في الرياض. مسك دفاتر، قوائم مالية، إقرارات ضريبية وتجهيز للمراجعة. خدمت أكثر من 30 شركة في السعودية.">
+<meta property="og:title" content="سالم المحزري، محاسب أول">
+<meta property="og:description" content="مسك دفاتر، قوائم مالية، إقرارات ضريبية وتجهيز للمراجعة. أكثر من 30 شركة في السعودية.">
+<meta property="og:locale" content="ar_SA">
+<meta name="theme-color" content="#ffffff">
+<style>
+@font-face{font-family:Markazi;font-weight:500;font-display:swap;src:url(fonts/markazi-text-arabic-500-normal.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Markazi;font-weight:500;font-display:swap;src:url(fonts/markazi-text-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Almarai;font-weight:400;font-display:swap;src:url(fonts/almarai-arabic-400-normal.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Almarai;font-weight:400;font-display:swap;src:url(fonts/almarai-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Almarai;font-weight:700;font-display:swap;src:url(fonts/almarai-arabic-700-normal.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Almarai;font-weight:700;font-display:swap;src:url(fonts/almarai-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+
+:root{color-scheme:light;--paper:#fff;--ink:#1c1819;--soft:#625a5b;--line:#d9d3d2;--wine:#5e1622;--blush:#f3dcd6;
+  --gut:max(5vw,18px);--side:max(var(--gut),calc((100vw - 1180px)/2))}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:76px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.85 Almarai,Tahoma,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,dl,dd,figure{margin:0;padding:0}
+ul{list-style:none}
+h1,h2,h3,.fig{font-family:Markazi,"Times New Roman",serif;font-weight:500}
+h2{font-size:clamp(36px,4.4vw,52px);line-height:1.1}
+h3{font-size:30px;line-height:1.2}
+a{color:inherit;text-underline-offset:.35em;text-decoration-thickness:1px}
+a:focus-visible{outline:3px solid var(--wine);outline-offset:3px}
+.ltr{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+section,.top,footer{padding-inline:var(--side)}
+
+.top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:30px;min-height:64px;background:var(--paper);border-bottom:1px solid var(--line);font-size:15px}
+.top a{text-decoration:none;padding-block:12px}
+.top nav a:hover{text-decoration:underline}
+.top .me{font-weight:700}
+.top nav{display:flex;gap:26px;margin-inline-start:auto}
+.top .wa{color:var(--wine);font-weight:700}
+
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 64px;align-items:end;padding-block:clamp(36px,5.5vw,76px) clamp(34px,4.5vw,60px)}
+.hero h1{font-size:clamp(68px,10.4vw,138px);line-height:.95;margin-inline-start:-.03em}
+.hero .role{font-size:18px;color:var(--soft);margin-top:18px}
+.hero .say{font-size:clamp(18px,1.7vw,21px);line-height:1.8}
+.act{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;margin-top:22px}
+.btn{display:inline-flex;align-items:center;min-height:50px;padding:0 26px;background:var(--wine);color:#fff;font-weight:700;text-decoration:none}
+.btn:hover{background:#45101a}
+
+.liwan{background:var(--wine);color:#fff;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:48px;align-items:center;padding-block:44px;padding-inline-end:0}
+.liwan .fig{font-size:clamp(84px,8.4vw,116px);line-height:.8;display:block}
+.liwan h2{font-size:32px;margin:14px 0 12px}
+.liwan p{font-size:16px;color:var(--blush)}
+.liwan small{display:block;font-size:13.5px;margin-top:14px;color:var(--blush)}
+#plots{display:block;width:100%;height:360px;overflow:visible}
+#plots path{fill:var(--blush)}
+
+.work,.serve,.sys,.bio{padding-block:clamp(56px,7.5vw,104px)}
+.cases{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 64px;margin-top:36px}
+.case{border-top:2px solid var(--ink);padding-block:20px 44px;display:flex;flex-direction:column}
+.case .who{color:var(--soft);font-size:15.5px}
+.case h3{margin:6px 0 10px;font-size:clamp(30px,3vw,38px)}
+.bars{margin-top:auto;padding-top:26px;font-size:15px;line-height:1.5}
+.bars div+div{margin-top:12px}
+.bars i{display:block;height:20px;margin-top:4px;background:var(--line)}
+.bars .now i{background:var(--wine)}
+.bars .now{font-weight:700}
+.years i{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:none!important}
+.years b{background:var(--wine);height:20px}
+.more{border-top:1px solid var(--line)}
+.more li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:4px 64px;padding-block:20px;border-bottom:1px solid var(--line)}
+.more b{font-size:18px}
+
+.serve{background:#f4f2f1}
+.serve h2+p,.sys h2+p{max-width:58ch;margin-top:12px;color:var(--soft)}
+.book{width:100%;border-collapse:collapse;margin-top:32px;text-align:start}
+.book th,.book td{text-align:start;vertical-align:baseline;padding:18px 0;border-bottom:1px solid #cfc8c6;font-weight:400}
+.book thead th{font-size:14.5px;color:var(--soft);padding-block:8px;border-bottom:2px solid var(--ink)}
+.book tbody th{font-family:Markazi,serif;font-weight:500;font-size:27px;line-height:1.2;width:33%;padding-inline-end:32px}
+.book td:nth-child(2){padding-inline-end:40px}
+.book td:last-child,.book thead th:last-child{width:21%;border-inline-start:1px solid #c58d92;padding-inline-start:24px}
+.book .fig{font-size:42px;line-height:.9;color:var(--wine);margin-left:10px}
+.book tbody tr:last-child>*{border-bottom:4px double var(--ink)}
+
+.sys{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:32px 64px}
+.sys dl div{padding-block:16px;border-top:1px solid var(--line)}
+.sys dl div:first-child{border-top:2px solid var(--ink)}
+.sys dt{font-size:15px;color:var(--soft)}
+.sys dd{font-family:Markazi,serif;font-size:clamp(25px,2.5vw,32px);line-height:1.35}
+
+.bio{border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:48px 64px}
+.job{margin-top:32px;padding-top:18px;border-top:1px solid var(--line)}
+.job .when{color:var(--soft);font-size:15.5px}
+.job p+p{margin-top:8px}
+.bio aside h2{font-size:32px;line-height:1.2}
+.bio aside li{padding-block:12px;border-bottom:1px solid var(--line);line-height:1.65}
+.bio aside ul{margin:12px 0 36px}
+.bio aside ul:last-child{margin-bottom:0}
+.bio aside span{display:block;color:var(--soft);font-size:15px}
+
+.call{background:var(--wine);color:#fff;padding-block:clamp(52px,7vw,92px);display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:36px 64px;align-items:end}
+.call h2{font-size:clamp(42px,5.6vw,72px);line-height:1}
+.call p{margin-top:18px;max-width:52ch;color:var(--blush)}
+.call .btn{background:#fff;color:var(--wine);margin-top:26px}
+.call .btn:hover{background:var(--blush)}
+.call a:focus-visible{outline-color:#fff}
+.call li{display:flex;justify-content:space-between;gap:16px;border-top:1px solid #8c4b55;padding-block:12px}
+.call li span:first-child{color:var(--blush)}
+
+@media(max-width:820px){
+  .top nav{display:none}.top .wa{margin-inline-start:auto}
+  .hero,.cases,.sys,.bio,.call{grid-template-columns:minmax(0,1fr)}
+  .liwan{grid-template-columns:minmax(0,1fr);gap:28px;padding-inline-end:var(--side)}
+  .more li{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:640px){
+  body{font-size:16px}
+  .book thead{display:none}
+  .book tr{display:block;border-bottom:1px solid #cfc8c6;padding-block:18px}
+  .book tbody tr:first-child{border-top:2px solid var(--ink)}
+  .book tbody tr:last-child{border-bottom:4px double var(--ink)}
+  .book tbody tr>*,.book tbody tr:last-child>*{display:block;width:auto!important;border:0!important;padding:0!important}
+  .book td:nth-child(2){margin-block:6px 8px}
+  .book td:empty{display:none!important}
+}
+@media print{
+  @page{size:A4;margin:0}
+  :root{--side:16mm}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{font-size:11pt;line-height:1.75}
+  .top,.hero .act a+a{display:none}
+  h2{font-size:32pt}
+  .hero,.cases{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .hero{height:122mm;gap:12mm;padding-block:0 14mm}
+  .hero h1{font-size:72pt}.hero .say{font-size:12.5pt}
+  .liwan{height:174.95mm;grid-template-columns:54mm minmax(0,1fr);gap:9mm;padding-block:0;padding-inline-end:0}
+  .liwan p{font-size:10.5pt}.liwan small{font-size:9pt}
+  #plots{height:138mm}
+  .work,.serve,.bio{break-before:page}
+  .case,.more li,.book tr,.job,.call,.sys{break-inside:avoid}
+  .work{padding-block:20mm 0}
+  .cases{gap:0 12mm;margin-top:9mm}.case{padding-block:5mm 12mm}.case h3{font-size:23pt}
+  .more li{grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10mm;padding-block:5.5mm}.more b{font-size:12pt}
+  .serve{padding-block:14mm 10mm}
+  .book{margin-top:5mm}.book th,.book td{padding-block:2.6mm;font-size:10.5pt;line-height:1.6}.book tbody th{font-size:17pt}.book .fig{font-size:25pt}
+  .sys{grid-template-columns:minmax(0,1fr) minmax(0,2.3fr);gap:10mm;padding-block:10mm 0}
+  .sys h2{font-size:24pt}.sys p{font-size:10pt}.sys dt{font-size:9.5pt;line-height:1.4}.sys dd{font-size:15pt;line-height:1.3}.sys dl div{padding-block:1.8mm}
+  .bio{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12mm;border:0;height:187mm;padding-block:20mm 0}.bio aside h2{font-size:21pt}
+  .call{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12mm;height:109.95mm;padding-block:0;align-items:center}.call h2{font-size:38pt}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="me" href="#top">سالم المحزري</a>
+  <nav aria-label="أقسام الصفحة"><a href="#work">أعمالي</a><a href="#services">الخدمات</a><a href="#systems">الأنظمة</a><a href="#about">الخبرة</a></nav>
+  <a class="wa" href="https://wa.me/966533178399">واتساب</a>
+</header>
+
+<main id="top">
+<section class="hero">
+  <div>
+    <h1>سالم المحزري</h1>
+    <p class="role">محاسب أول، الرياض</p>
+  </div>
+  <div>
+    <p class="say">أمسك الدفاتر، وأعدّ القوائم المالية، وأرفع إقرارات الضريبة، وأجهّز الملفات للمراجع الخارجي. خلال أكثر من أربع سنوات خدمت ما يزيد على 30 شركة في السعودية، من التجزئة والمقاهي إلى العقار والجهات الحكومية.</p>
+    <div class="act"><a class="btn" href="https://wa.me/966533178399">راسلني على واتساب</a><a href="#work">شوف أعمالي</a></div>
+  </div>
+</section>
+
+<section class="liwan" aria-labelledby="liwan">
+  <div>
+    <span class="fig">2,770</span>
+    <h2 id="liwan">قطعة أرض في مشروع ليوان العقاري</h2>
+    <p>منطقة القصيم، ديسمبر 2021 إلى يونيو 2022. شاركت في تنفيذ العمليات المحاسبية للمشروع، وتابعت العمليات المالية المرتبطة ببيع القطع وتسجيلها وتقاريرها.</p>
+    <small>كل مستطيل في الرسم قطعة واحدة، والعدد مطابق. الرسم رمزي وليس مخطط المشروع.</small>
+  </div>
+  <svg id="plots" role="img" aria-label="رسم رمزي يضم 2,770 مستطيلًا، واحدًا لكل قطعة أرض"></svg>
+</section>
+
+<section class="work" id="work">
+  <h2>أعمال نفّذتها</h2>
+  <div class="cases">
+    <article class="case">
+      <p class="who">مبادرة التقنية المالية السعودية، البنك المركزي السعودي</p>
+      <h3>ثلاث سنوات مالية في شهر واحد</h3>
+      <p>قدت فريقًا من 3 محاسبين، وزّعت المهام وتابعت التنفيذ حتى اكتمل تسجيل حسابات السنوات الثلاث وتقاريرها المحاسبية.</p>
+      <div class="bars"><div class="years now">ثلاث سنوات مالية<i><b></b><b></b><b></b></i></div><div class="now">مدة التنفيذ: شهر<i style="width:2.78%"></i></div></div>
+    </article>
+    <article class="case">
+      <p class="who">شركة أودل للاستشارات وخدمات الأعمال</p>
+      <h3>سنة مالية كاملة في أسبوعين</h3>
+      <p>نفّذت وسجّلت الحسابات المالية لعام كامل في نحو ربع المدة التي يأخذها هذا العمل عادة.</p>
+      <div class="bars"><div>المدة المعتادة: شهران<i></i></div><div class="now">مدة التنفيذ: أسبوعان<i style="width:25%"></i></div></div>
+    </article>
+  </div>
+  <ul class="more">
+    <li><b>شركة حلول القادة لتقنية المعلومات</b><p>أشرفت على الفريق الذي نفّذ وسجّل حسابات عام مالي كامل خلال خمسة أسابيع.</p></li>
+    <li><b>مشاريع حكومية</b><p>أعمال محاسبية لمشاريع البنية التحتية بالرياض، وهيئة الأوقاف، ووزارة الموارد البشرية والتنمية الاجتماعية، مع تجهيز المستندات والملفات اللازمة للمراجعة والمتابعة المالية.</p></li>
+    <li><b>مبيعات عقارية</b><p>تقارير مبيعات يومية، وتنظيم للعقود والصكوك بما يخدم البيع والتوثيق والمتابعة المالية.</p></li>
+    <li><b>دعم المراجعة الخارجية</b><p>دعمت أعمال المراجعة لمنشأة تجارية انتقل فيها رأي المراجع من «عدم إبداء رأي» إلى «رأي متحفظ». أحتفظ باسم المنشأة لخصوصيتها.</p></li>
+  </ul>
+</section>
+
+<section class="serve" id="services">
+  <h2>ما أقدّمه لك</h2>
+  <p>تقدر تسلّمني الدورة المحاسبية كاملة، أو جزءًا واحدًا منها.</p>
+  <table class="book">
+    <thead><tr><th scope="col">الخدمة</th><th scope="col">ما تشمله</th><th scope="col">من سجل أعمالي</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">مسك الدفاتر</th><td>القيود اليومية، والحسابات الدائنة والمدينة، ومتابعة التدفقات النقدية والإيرادات.</td><td><span class="fig ltr">30+</span>شركة</td></tr>
+      <tr><th scope="row">الإقرارات الضريبية</th><td>ضريبة القيمة المضافة وضريبة الاستقطاع عبر منصة هيئة الزكاة والضريبة والجمارك.</td><td><span class="fig ltr">100%</span>امتثال</td></tr>
+      <tr><th scope="row">التسويات</th><td>تسويات البنوك ونقاط البيع والعهد النقدية، وفواتير المبيعات وتحصيلات العملاء.</td><td><span class="fig ltr">95%+</span>دقة</td></tr>
+      <tr><th scope="row">القوائم المالية والمراجعة</th><td>قوائم شهرية وسنوية، وتجهيز المستندات والتنسيق مع المراجع الخارجي.</td><td><span class="fig ltr">5+</span>قطاعات</td></tr>
+      <tr><th scope="row">الرواتب والتأمينات</th><td>مسيرات الرواتب والتأمينات الاجتماعية والتسويات الشهرية على نظام جسر.</td><td><span class="fig ltr">50+</span>موظفًا</td></tr>
+      <tr><th scope="row">تأسيس الحسابات</th><td>إعداد دليل الحسابات ومراكز التكلفة بما يناسب نشاطك، ومراجعة تسعير المخزون.</td><td></td></tr>
+      <tr><th scope="row">تدريب فريقك</th><td>تدريب المحاسبين على الأنظمة والإجراءات. انخفضت أخطاء القيود بنسبة 75% مع من درّبتهم.</td><td><span class="fig ltr">20+</span>متدربًا</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="sys" id="systems">
+  <div><h2>أشتغل على نظامك</h2><p>ما تحتاج تغيّر برنامجك المحاسبي عشان نبدأ، إذا كان واحدًا من هذه.</p></div>
+  <dl>
+    <div><dt>المحاسبة</dt><dd>قيود، دفترة، دفاتر، مفتاح الأعمال، <span class="ltr">Odoo</span>، <span class="ltr">Zoho Books</span>، <span class="ltr">QuickBooks</span></dd></div>
+    <div><dt>المتاجر</dt><dd>سلة، زد</dd></div>
+    <div><dt>الضريبة والرواتب</dt><dd>منصة هيئة الزكاة والضريبة والجمارك، جسر</dd></div>
+    <div><dt>التحليل والتقارير</dt><dd><span class="ltr">Excel</span> (<span class="ltr">Pivot Tables</span> و<span class="ltr">VLOOKUP</span>)، <span class="ltr">Power BI</span> بمستوى أساسي</dd></div>
+  </dl>
+</section>
+
+<section class="bio" id="about">
+  <div>
+    <h2>الخبرة</h2>
+    <article class="job">
+      <p class="when">مارس 2026 إلى يونيو 2026</p>
+      <h3>محاسب أول، <span class="ltr">D.Galleria</span></h3>
+      <p>أدرت العمليات المحاسبية والتدفقات النقدية والالتزامات الضريبية لأنشطة في التجزئة والمقاهي والتصميم الداخلي، وأعددت القوائم المالية لعامي 2024 و2025 بالتنسيق مع المراجع الخارجي.</p>
+    </article>
+    <article class="job">
+      <p class="when">أكتوبر 2021 إلى يونيو 2025</p>
+      <h3>محاسب أول، شركة مدين للاستشارات المحاسبية</h3>
+      <p>أشرفت على العمليات المحاسبية لعملاء الشركة في قطاعات مختلفة، من إعداد أدلة الحسابات والقيود اليومية إلى الإقرارات الضريبية والقوائم المالية الشهرية والسنوية.</p>
+      <p>أدرت حسابات ومشاريع عدة في الوقت نفسه، وأشرفت على فرق العمل، ودرّبت المحاسبين والمتدربين على الأنظمة والإجراءات، ونسّقت مع العملاء والمراجعين الخارجيين.</p>
+    </article>
+  </div>
+  <aside>
+    <h2>المؤهلات</h2>
+    <ul>
+      <li>بكالوريوس المحاسبة<span>جامعة الأمير سطام بن عبدالعزيز، 2021</span></li>
+      <li>عضو منتسب<span>الهيئة السعودية للمراجعين والمحاسبين (<span class="ltr" style="display:inline">SOCPA</span>)</span></li>
+      <li>دورة اختبار فني المحاسبة<span>الهيئة السعودية للمراجعين والمحاسبين</span></li>
+      <li>تحليل البيانات والتقارير التفاعلية<span>دورة <span class="ltr" style="display:inline">Power BI</span></span></li>
+      <li>دورة مكثفة في اللغة الإنجليزية<span>معهد <span class="ltr" style="display:inline">CIA</span>، الفلبين، 2025</span></li>
+      <li>اللغات<span>العربية لغة أم، والإنجليزية بمستوى متوسط</span></li>
+    </ul>
+  </aside>
+</section>
+
+<section class="call" id="contact">
+  <div>
+    <h2>عندك شغل محاسبي؟</h2>
+    <p>أرسل لي نشاط منشأتك، والنظام اللي تستخدمه، والفترة المطلوب العمل عليها، ونتفق على الباقي.</p>
+    <a class="btn" href="https://wa.me/966533178399">راسلني على واتساب</a>
+  </div>
+  <ul>
+    <li><span>الجوال</span><a class="ltr" href="tel:+966533178399">+966 53 317 8399</a></li>
+    <li><span>البريد</span><a class="ltr" href="mailto:s.almahzari@gmail.com">s.almahzari@gmail.com</a></li>
+    <li><span>لينكدإن</span><a class="ltr" href="https://www.linkedin.com/in/salem-mahzari-a78702207">salem-mahzari</a></li>
+    <li><span>المدينة</span><span>الرياض</span></li>
+  </ul>
+</section>
+</main>
+
+<script>
+{
+  // 2,770 plots in back-to-back blocks of 20, with a wider avenue every three blocks.
+  const TOTAL = 2770, PER = 10, svg = document.getElementById('plots');
+  const draw = () => {
+    const W = svg.clientWidth, H = svg.clientHeight;
+    if (!W || !H) return;
+    const blocks = Math.ceil(TOTAL / (PER * 2));
+    let best = null;
+    for (let n = 2; n <= 24; n++) {
+      const rows = Math.ceil(blocks / n), empty = n * rows - blocks;
+      const cols = n * PER + (n - 1) * 1 + Math.floor((n - 1) / 3) * 1.4;
+      const lines = rows * 2 + (rows - 1) * .75;
+      const w = W / cols, h = H / lines, score = Math.abs(Math.log(h / w / 1.5)) + empty * .15;
+      if (!best || score < best.score) best = { n, w, h, score };
+    }
+    const { n, w, h } = best, gx = w * .17, gy = h * .13;
+    let d = '', k = 0;
+    for (let b = 0; k < TOTAL; b++) {
+      const c = b % n, r = Math.floor(b / n);
+      const x0 = c * (PER + 1) * w + Math.floor(c / 3) * 1.4 * w, y0 = r * 2.75 * h;
+      for (let i = 0; i < PER * 2 && k < TOTAL; i++, k++) {
+        const x = x0 + (i % PER) * w, y = y0 + Math.floor(i / PER) * h;
+        d += `M${x.toFixed(2)} ${y.toFixed(2)}h${(w - gx).toFixed(2)}v${(h - gy).toFixed(2)}h-${(w - gx).toFixed(2)}z`;
+      }
+    }
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.innerHTML = `<path d="${d}"/>`;
+  };
+  draw();
+  const ro = new ResizeObserver(draw);
+  ro.observe(svg);
+}
+</script>
+</body>
+</html>
