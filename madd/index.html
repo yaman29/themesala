@@ -45,7 +45,7 @@ main{max-width:1240px;margin:auto;display:grid;grid-template-columns:minmax(0,1f
 .no{color:var(--two);font-size:.92em;cursor:pointer;flex:none}
 .keys{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--soft)}
 .keys b{font-weight:600}.keys select{height:44px;min-width:52px;border:1px solid var(--line);border-radius:10px;background:var(--page);padding:0 10px;font-size:16px;color:var(--ink)}.keys button{margin-inline-start:auto;min-height:44px;padding:0 14px;border-radius:12px;background:var(--sel);color:var(--ink)}
-#panel{padding:18px clamp(16px,2.6vw,34px) 130px;border-top:1px solid var(--line)}
+#panel{padding:18px clamp(16px,2.6vw,34px) 150px;border-top:1px solid var(--line)}
 h2{font-size:21px;line-height:1.35;font-weight:600;margin:0 0 4px;text-wrap:balance}
 #say{margin:0 0 14px;color:var(--soft)}
 .tempo{display:flex;flex-wrap:wrap;gap:4px 22px;margin:0 0 14px}.tempo div{font-size:14px;color:var(--soft)}.tempo b{display:block;font-size:27px;line-height:1.25;color:var(--ink);font-weight:600}
@@ -69,6 +69,7 @@ h2{font-size:21px;line-height:1.35;font-weight:600;margin:0 0 4px;text-wrap:bala
 .big{height:54px;border-radius:16px;font-weight:600;font-size:17px;background:#ffffff24}.rec{background:#e0244f;color:#fff}
 .step{display:flex;align-items:center;background:#ffffff1a;border-radius:16px;height:54px}.step button{width:40px;height:54px;font-size:22px}.step button:disabled{opacity:.3}.step span{font-size:14px;line-height:1.25;text-align:center;min-width:52px}
 #msg{font-size:14px;min-height:22px;margin:0 0 6px;text-align:center}
+.file{display:block;text-align:center;font-size:14px;padding:10px 0 2px;cursor:pointer;position:relative}.file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
 #live{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center}
 .up{display:flex;align-items:baseline;gap:10px;min-height:44px}#now{font:26px/1.6 "Amiri Quran",serif}#kind{font-size:14px;opacity:.85}#cue{margin-inline-start:auto;font-size:20px;font-weight:600}
 .beads{grid-column:1/-1;display:flex;gap:5px;height:58px;--b:#fff}.beads span{flex:1;border-radius:10px;background:#ffffff24;position:relative;overflow:hidden}
@@ -78,7 +79,7 @@ h2{font-size:21px;line-height:1.35;font-weight:600;margin:0 0 4px;text-wrap:bala
 .beads small{position:relative;display:grid;place-items:center;height:100%;font-size:17px;font-weight:600;color:#fff;text-shadow:0 0 5px #0009}
 #live .stop{width:88px;height:46px;border-radius:14px;background:#fff;color:#b4123c;font-weight:600}
 #lv{grid-column:1/-1;height:4px;border-radius:2px;background:#ffffff1f;overflow:hidden}#lv i{display:block;height:100%;background:#fff;width:0}
-footer{max-width:1240px;margin:auto;padding:18px 16px 120px;font-size:14px;color:#d3e6e6}footer a{color:inherit}
+footer{max-width:1240px;margin:auto;padding:18px 16px 160px;font-size:14px;color:#d3e6e6}footer a{color:inherit}
 @media(min-width:1000px){main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);border-radius:18px;overflow:clip}#panel{border-top:0;border-inline-start:1px solid var(--line);padding-top:24px}#mushaf{padding-block:24px 20px}}
 @media(max-width:420px){.scale,.row{grid-template-columns:minmax(70px,27%) minmax(0,1fr) 62px;gap:8px}h1{font-size:19px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
@@ -117,6 +118,7 @@ footer{max-width:1240px;margin:auto;padding:18px 16px 120px;font-size:14px;color
       <button class="big" id="hear">استمع</button>
       <button class="big rec" id="read">اقرأ</button>
     </div>
+    <label class="file" for="file">الميكروفون ما يشتغل؟ <u>حلّل تسجيلًا من جهازك</u><input type="file" id="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.aac"></label>
   </div>
   <div id="live" hidden>
     <div class="up"><span id="now"></span><span id="kind"></span><span id="cue"></span></div>

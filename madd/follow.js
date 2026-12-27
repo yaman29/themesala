@@ -126,14 +126,14 @@
         this.k = k; const best = new Map();
         for (const g of got) {
           const e = this.pick(g.i, g.s.dur, 12); if (!e) continue;
-          const stop = g.pause && this.words[this.wordAt[g.i]].w === e.w, type = stop && e.maybe && g.s.dur > Math.sqrt(this.ref.tabii * this.ref[e.maybe]) * k ? e.maybe : e.t;
+          const stop = g.pause && this.words[this.wordAt[g.i]].w === e.w, type = e.maybe && g.s.dur > (stop ? Math.sqrt(this.ref.tabii * this.ref[e.maybe]) : 0.8 * this.ref[e.maybe]) * k ? e.maybe : e.t; // الصدى قد يخفي السكتة، فيكفي الطول
           if (e.only && type !== e.maybe) continue; if (e.only && !stop) continue;
           // لو تقطع المد الواحد إلى صوتين نأخذ الأطول، ولو أعاده القارئ نأخذ الإعادتين
           const key = this.E.indexOf(e) + ':' + this.turn(g.rep, p), o = best.get(key); if (!o || o.g.s.dur < g.s.dur) best.set(key, { g, e, type });
         }
         items = [...best.values()]; if (!items.length) return null;
         // الميزان هو المدود الطويلة نفسها متى كثرت، والطبيعي والغنة وسرعته السابقة تسند القراءة القصيرة
-        const big = items.filter(x => COUNT[x.type] > 2).length > 2 ? 3 : 1;
+        const big = Math.min(3, Math.max(1, items.filter(x => COUNT[x.type] > 2).length));
         const nk = wmedian(items.map(({ g, type }) => [g.s.dur / this.ref[type], COUNT[type] > 2 ? big : 0.3]).concat(this.trust > 2 ? [[this.k0, 2]] : [])); if (Math.abs(nk / k - 1) < 0.005) break; k = Math.min(3, Math.max(0.3, nk));
       }
       const heard = new Set(p.filter(i => i >= 0).map(i => this.wordAt[i]));

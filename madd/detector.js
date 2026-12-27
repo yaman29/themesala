@@ -25,26 +25,21 @@
   const edges = Array.from({ length: BANDS + 2 }, (_, i) => imel(mel(90) + ((mel(4800) - mel(90)) * i) / (BANDS + 1)) * N / SR);
   // warp يمدد محور الترددات أو يضغطه، لأن مجرى الصوت يختلف طوله بين الناس (رجل، امرأة، طفل)
   const banks = {}, bankFor = warp => banks[warp] ??= Array.from({ length: BANDS }, (_, b) => {
-    const [l, c, r] = [edges[b], edges[b + 1], edges[b + 2]].map(e => Math.min(N / 2 - 1, e * warp)), out = [];
+    const [l, c, r] = [edges[b], edges[b + 1], edges[b + 2]].map(e => Math.min(N / 2 - 2, e * warp)), out = [];
     for (let k = Math.floor(l); k <= Math.ceil(r); k++) { const w = k <= c ? (k - l) / (c - l) : (r - k) / (r - c); if (w > 0) out.push([k, w]); }
     if (!out.length) out.push([Math.round(c), 1]);
     return out;
   });
   const dct = Array.from({ length: CEPS }, (_, q) => Float32Array.from({ length: BANDS }, (_, b) => Math.cos((Math.PI * (q + 1) * (b + 0.5)) / BANDS) * Math.sqrt(2 / BANDS)));
 
-  function features(buf, at, state) {
-    const bank = state.bank, re = state.re, im = state.im;
+  // ما لا يتأثر بطبقة الصوت: الطيف والشدة والجهر. يُحسب مرة واحدة لكل الكواشف المتوازية
+  function spectrum(buf, at, state) {
+    const re = state.re, im = state.im;
     let e = 0;
     for (let i = 0; i < N; i++) { const x = buf[at + i]; e += x * x; re[i] = (x - 0.95 * (i ? buf[at + i - 1] : x)) * hann[i]; im[i] = 0; }
     const db = 10 * Math.log10(e / N + 1e-10);
     fft(re, im);
-    const lb = state.lb;
-    for (let b = 0; b < BANDS; b++) { let s = 0; for (const [k, w] of bank[b]) s += w * (re[k] * re[k] + im[k] * im[k]); lb[b] = 10 * Math.log10(s + 1e-7); }
-    // أرضية نسبية حتى لا يحرّك الضجيجُ الخافت بصمةَ الصوت
-    let top = -200; for (let b = 0; b < BANDS; b++) if (lb[b] > top) top = lb[b];
-    for (let b = 0; b < BANDS; b++) if (lb[b] < top - 45) lb[b] = top - 45;
-    const c = new Float32Array(CEPS);
-    for (let q = 0; q < CEPS; q++) { let s = 0; for (let b = 0; b < BANDS; b++) s += lb[b] * dct[q][b]; c[q] = s; }
+    const pw = state.pw; for (let k = 0; k < N / 2; k++) pw[k] = re[k] * re[k] + im[k] * im[k];
     // الجهر: أعلى ترابط ذاتي في مدى طبقة صوت الإنسان
     let best = 0;
     for (let lag = 30; lag <= 220; lag += 1) {
@@ -52,7 +47,17 @@
       for (let i = 0; i + lag < N; i += 2) { const x = buf[at + i], y = buf[at + i + lag]; xy += x * y; xx += x * x; yy += y * y; }
       const r = xy / Math.sqrt(xx * yy + 1e-12); if (r > best) best = r;
     }
-    return { db, c, v: best };
+    return { pw, db, v: best };
+  }
+  function features({ pw, db, v }, state) {
+    const lb = state.lb;
+    for (let b = 0; b < BANDS; b++) { let s = 0; for (const [k, w] of state.bank[b]) s += w * pw[k]; lb[b] = 10 * Math.log10(s + 1e-7); }
+    // أرضية نسبية حتى لا يحرّك الضجيجُ الخافت بصمةَ الصوت
+    let top = -200; for (let b = 0; b < BANDS; b++) if (lb[b] > top) top = lb[b];
+    for (let b = 0; b < BANDS; b++) if (lb[b] < top - 45) lb[b] = top - 45;
+    const c = new Float32Array(CEPS);
+    for (let q = 0; q < CEPS; q++) { let s = 0; for (let b = 0; b < BANDS; b++) s += lb[b] * dct[q][b]; c[q] = s; }
+    return { db, c, v };
   }
 
   const dist = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) { const d = a[i] - b[i]; s += d * d; } return Math.sqrt(s); };
@@ -62,15 +67,16 @@
       this.o = Object.assign({ gate: 12, voiced: 0.5, novelty: 17, drift: 30, dip: 7, minSec: 0.12, floor: null, warp: 1 }, opt);
       this.buf = new Float32Array(0); this.f = []; this.n = 0; this.floor = this.o.floor; this.hist = [];
       this.seg = null; this.segments = [];
-      this.st = { bank: bankFor(this.o.warp), re: new Float32Array(N), im: new Float32Array(N), lb: new Float32Array(BANDS) };
+      this.st = { bank: bankFor(this.o.warp), re: new Float32Array(N), im: new Float32Array(N), lb: new Float32Array(BANDS), pw: new Float32Array(N / 2) }; this.twins = [];
     }
     get time() { return this.n * HOP / SR; }
     push(samples) {
       const all = new Float32Array(this.buf.length + samples.length); all.set(this.buf); all.set(samples, this.buf.length);
       let at = 0;
-      while (at + N <= all.length) { this.f.push(features(all, at, this.st)); at += HOP; this.step(); }
+      while (at + N <= all.length) { const p = spectrum(all, at, this.st); this.frame(p); for (const t of this.twins) t.frame(p); at += HOP; }
       this.buf = all.slice(at);
     }
+    frame(p) { this.f.push(features(p, this.st)); this.step(); }
     mean(a, b) { const m = new Float32Array(CEPS); for (let i = a; i < b; i++) for (let q = 0; q < CEPS; q++) m[q] += this.f[i].c[q] / (b - a); return m; }
     step() {
       this.n++;
@@ -104,7 +110,7 @@
       const start = Math.max(0, s.a * HOP / SR - 0.03), end = (s.b + 1) * HOP / SR + 0.04;
       if (end - start >= this.o.minSec) this.segments.push({ start, end, dur: end - start, c: s.c, db: s.lvl });
     }
-    finish() { this.push(new Float32Array(N + HOP * 5)); this.close(); return this.segments; }
+    finish() { this.push(new Float32Array(N + HOP * 5)); this.close(); for (const t of this.twins) t.close(); return this.segments; }
   }
   // يحوّل صوت الميكروفون (44.1 أو 48 كيلوهرتز) إلى 16 كيلوهرتز على دفعات
   class Resampler {

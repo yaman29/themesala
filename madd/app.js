@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id), { Detector, Resampler } = MaddDetector;
   const NAMES = { muttasil: 'متصل', munfasil: 'منفصل', arid: 'عارض للسكون', leen: 'لين عارض', lazim: 'لازم', tabii: 'طبيعي', ghunnah: 'غنة' };
   const ar = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]), one = x => (Math.round(x * 10) / 10).toFixed(1);
-  const TOL = 0.16, NEAR = 0.26, MAX_SEC = 360, MISFIT = 0.77, WARPS = [0.9, 1, 1.13, 1.27], SCALE = 7.5;
+  const TOL = 0.16, NEAR = 0.26, MAX_SEC = 360, SURE = 0.66, GAP = 0.03, WARPS = [0.9, 1, 1.13, 1.27], SCALE = 7.5;
   const load = () => { try { return JSON.parse(localStorage.getItem('mizan')) || {}; } catch { return {}; } };
   const saved = Object.assign({ k: null, hist: [], page: 28, zoom: false, mut: 5, warp: 0 }, load());
   const save = () => { try { localStorage.setItem('mizan', JSON.stringify(saved)); } catch { /* التصفح الخاص */ } };
@@ -131,12 +131,13 @@
     $('beads').classList.toggle('full', h >= n * (1 - TOL / 2)); $('beads').classList.toggle('over', h > n * (1 + TOL));
     return h / n;
   }
-  function follow(r) { // تُستدعى مع كل دفعة صوت
+  function follow(r) { // تُستدعى مع كل تحديث للشاشة
     const { fo, det } = r.best, u = fo.now(det), now = det.time; let e = null, dur = 0;
     const real = u.cur && u.cur.t !== 'tabii' ? u.cur : u.cur && u.cur.maybe && u.dur > ref.tabii * fo.k * 1.6 ? Object.assign({}, u.cur, { t: u.cur.maybe }) : null;
     if (real && u.dur > 0.12) { e = real; dur = u.dur; r.held = { e, dur, at: now }; } else if (r.held && now - r.held.at < 0.55) { e = r.held.e; dur = r.held.dur; } else e = u.next;
     const y = e && by[e.a], q = paint(e, dur, fo.k);
     $('now').textContent = e ? y.text.slice(y.w[e.w][0], y.w[e.w][1]) : ''; $('kind').textContent = e ? (e.t === 'ghunnah' ? 'غنة' : `مد ${NAMES[e.t]}، ${Follow.COUNT[e.t]} حركات`) : 'ما بقي مد طويل';
+    if (now > 3 && r.top < 0.004) { $('cue').textContent = 'ما يوصلني صوت'; return; }
     $('cue').textContent = !e ? '' : !dur ? 'القادم' : q > 1 + TOL ? 'زدت' : q >= 1 - TOL / 2 ? 'قف هنا' : 'مدّ';
     const w = fo.started ? nodeOf(u.word.a, u.word.w) : null; if (w !== r.on) { r.on?.classList.remove('on'); w?.classList.add('on'); if (w) { const b = w.getBoundingClientRect(); if (b.top < 60 || b.bottom > innerHeight - $('dock').offsetHeight - 20) w.scrollIntoView({ block: 'center', behavior: 'smooth' }); } r.on = w; }
   }
@@ -146,49 +147,89 @@
       const list = range(); await Promise.all([...new Set(list.map(y => y.page))].map(voice));
       // معالجات المكالمات تقصّ المدود لأنها تظنها ضجيجًا ثابتًا، فنطفئها
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
-      await c.resume(); begin(c, stream, list);
+      await c.resume(); begin(c, stream, list, await catcher(c));
     } catch (e) {
       stream?.getTracks().forEach(t => t.stop()); session('playback');
-      $('msg').textContent = e?.name === 'NotFoundError' ? 'ما لقيت ميكروفون في الجهاز.' : e?.name === 'NotAllowedError' || !navigator.mediaDevices ? 'اسمح باستخدام الميكروفون ثم اضغط «اقرأ» مرة ثانية. وإن كنت داخل تطبيق Claude، افتح الصفحة من متصفح Chrome أو Safari.' : 'تعذر البدء. تأكد من الاتصال وجرّب مرة ثانية.';
+      const no = !navigator.mediaDevices || e?.name === 'NotAllowedError' || e?.name === 'SecurityError';
+      $('msg').textContent = e?.name === 'NotFoundError' ? 'ما لقيت ميكروفون في الجهاز.' : e?.name === 'NotReadableError' ? 'الميكروفون مشغول في برنامج ثاني. أغلقه وجرّب.'
+        : no ? 'المتصفح منع الميكروفون. اضغط أيقونة القفل جنب الرابط، اسمح بالميكروفون، ثم حدّث الصفحة.' : `تعذر البدء (${e?.name || 'خطأ'}). جرّب مرة ثانية، أو حلّل تسجيلًا جاهزًا.`;
     } finally { $('read').disabled = false; }
   }
   const track = (warp, list) => ({ warp, det: new Detector({ warp }), fo: new Follow.Follower(list, ref, saved.k) });
-  function begin(c, stream, list) {
-    const src = c.createMediaStreamSource(stream), node = c.createScriptProcessor(1024, 1, 1), rs = new Resampler(c.sampleRate);
+  const many = (warps, list) => { const t = warps.map(w => track(w, list)); t[0].det.twins = t.slice(1).map(x => x.det); return t; };
+  // عقدة الالتقاط: AudioWorklet، أو الطريقة القديمة إن لم يدعمها المتصفح
+  async function catcher(c) {
+    try { await (c.tapReady ??= c.audioWorklet.addModule('tap.js')); const n = new AudioWorkletNode(c, 'tap'); return { n, on: f => { n.port.onmessage = f && (e => f(e.data)); } }; }
+    catch { const n = c.createScriptProcessor(4096, 1, 1); return { n, on: f => { n.onaudioprocess = f && (e => f(e.inputBuffer.getChannelData(0).slice())); } }; }
+  }
+  function begin(c, stream, list, mic) {
+    const src = c.createMediaStreamSource(stream), rs = new Resampler(c.sampleRate);
     // أول مرة لا نعرف طبقة صوت القارئ، فنتابعه بأربع طبقات معًا ونعتمد الأقرب. بعدها تكفي طبقته المحفوظة
-    const tracks = (saved.warp ? [saved.warp] : WARPS).map(warp => track(warp, list));
-    const r = rec = { stream, src, node, tracks, best: tracks[tracks.length > 1 ? 1 : 0], list, chunks: [], n: 0 };
-    node.onaudioprocess = ev => {
-      const x = rs.push(ev.inputBuffer.getChannelData(0)); r.chunks.push(x); r.n += x.length; for (const t of r.tracks) { t.det.push(x); t.fo.update(t.det); }
-      if (r.best.fo.time.length > 25) r.best = r.tracks.reduce((a, b) => (b.fo.total < a.fo.total ? b : a)); follow(r);
-      $('lv').firstElementChild.style.width = Math.max(0, Math.min(100, (r.best.det.f.at(-1)?.db ?? -80) * 2 + 130)) + '%';
-      if (r.n > MAX_SEC * 16000) stop();
+    const tracks = many(saved.warp ? [saved.warp] : WARPS, list);
+    const r = rec = { stream, src, mic, rs, tracks, q: [], best: tracks[tracks.length > 1 ? 1 : 0], list, chunks: [], n: 0, top: 0 };
+    mic.on(x => r.q.push(x)); src.connect(mic.n); mic.n.connect(c.destination);
+    // نحلل ما وصل في كل إطار شاشة بميزانية زمنية، فتبقى الشاشة سلسة. لو تأخرنا نكتفي بمتابعة واحدة
+    const loop = () => {
+      if (rec !== r) return; const t0 = performance.now(); let any = 0;
+      while (r.q.length && performance.now() - t0 < 24) { const x = keep(r, r.q.shift()); r.tracks[0].det.push(x); for (const t of r.tracks) t.fo.update(t.det); any = 1; }
+      if (r.tracks.length > 1) {
+        if (r.best.fo.time.length > 25 || r.q.length > 12) r.best = r.tracks.reduce((a, b) => (b.fo.total < a.fo.total ? b : a));
+        if (r.best.fo.time.length > 150 || r.q.length > 12) { r.best.det.buf = r.tracks[0].det.buf; r.best.det.twins = []; r.tracks = [r.best]; }
+      }
+      if (any) { follow(r); $('lv').firstElementChild.style.width = Math.max(0, Math.min(100, (r.best.det.f.at(-1)?.db ?? -80) * 2 + 130)) + '%'; }
+      if (r.n > MAX_SEC * 16000) stop(); else requestAnimationFrame(loop);
     };
-    src.connect(node); node.connect(c.destination);
-    navigator.wakeLock?.request('screen').then(l => { rec === r ? r.lock = l : l.release(); }).catch(() => {});
+    requestAnimationFrame(loop);
+    (document.featurePolicy?.allowsFeature?.('screen-wake-lock') === false ? null : navigator.wakeLock?.request('screen'))?.then(l => { rec === r ? r.lock = l : l.release(); }).catch(() => {});
     shown = '-'; $('idle').hidden = true; $('live').hidden = false; document.body.classList.add('rec-on'); follow(r);
   }
+  function keep(r, raw) { const x = r.rs.push(raw); r.chunks.push(x); r.n += x.length; for (const v of x) if (v > r.top) r.top = v; return x; }
   function stop() {
     const r = rec; if (!r) return; rec = null;
-    r.node.onaudioprocess = null; r.src.disconnect(); r.node.disconnect(); r.stream.getTracks().forEach(t => t.stop()); r.lock?.release(); session('playback'); r.on?.classList.remove('on'); document.body.classList.remove('rec-on');
+    r.mic.on(null); r.src.disconnect(); r.mic.n.disconnect(); while (r.q.length) { const x = keep(r, r.q.shift()); r.tracks[0].det.push(x); for (const t of r.tracks) t.fo.update(t.det); } r.stream.getTracks().forEach(t => t.stop()); r.lock?.release(); session('playback'); r.on?.classList.remove('on'); document.body.classList.remove('rec-on');
     $('live').hidden = true; $('idle').hidden = false;
     const all = new Float32Array(r.n); let o = 0; for (const x of r.chunks) { all.set(x, o); o += x.length; }
-    const done = t => { t.det.finish(); t.fo.update(t.det); return Object.assign(t.fo.measure(t.det) || { fit: 9, items: [] }, { warp: t.warp }); };
-    let m = r.tracks.map(done).sort((a, b) => a.fit - b.fit)[0];
-    if (r.tracks.length === 1 && m.fit > 0.66) for (const w of WARPS) { // ربما قارئ آخر على نفس الجهاز
-      const t = track(w, r.list); t.det.push(all); const q = done(t); if (q.fit < m.fit - 0.02) m = q;
-    }
-    judge(all, m, r.list);
+    settle(all, r.tracks, r.list);
+  }
+  // يختار أقرب طبقة صوت ثم يحكم. tracks: متابعات جاهزة أو فارغة إن كان الصوت من ملف
+  function settle(all, tracks, list) {
+    const done = ts => { ts[0].det.finish(); return ts.map(t => { t.fo.update(t.det); return Object.assign(t.fo.measure(t.det) || { fit: 9, items: [], heard: 0 }, { warp: t.warp, det: t.det }); }); };
+    const all4 = () => { const ts = many(WARPS, list); ts[0].det.push(all); return done(ts); }, low = v => v.reduce((a, b) => (b.fit < a.fit ? b : a));
+    let m = tracks ? low(done(tracks)) : low(all4()); if (tracks && tracks.length === 1 && m.fit > SURE) m = low([m, ...all4()]); // ربما قارئ آخر على نفس الجهاز
+    judge(all, m, list);
+  }
+  /* هل قرأ الآية المحددة فعلًا؟ لا يصلح حد ثابت، فالصدى والضجيج يبعدان البصمة وإن صحت القراءة.
+     لذلك نقارنها ببقية آيات الصفحة: يكفي أن تكون المحددة أقربها. */
+  function other(m, list) {
+    if (m.fit <= SURE) return null; let best = null;
+    for (const y of D.ayat) if (y.page === list[0].page && !list.includes(y) && y.tpl) { const f = new Follow.Follower([y], ref, null); f.update(m.det); const x = f.measure(m.det); if (x && (!best || x.fit < best.fit)) best = { fit: x.fit, heard: x.heard, a: y.a }; }
+    return best;
   }
   function judge(samples, m, list) {
-    const long = m.items.filter(x => x.count > 2);
-    if (m.items.length < 3 || m.fit > MISFIT) { $('msg').textContent = 'ما قدرت أطابق القراءة مع الآية. قرّب الميكروفون وابدأ من أول الآية المحددة.'; return; }
-    let peak = 0; for (const v of samples) peak = Math.max(peak, Math.abs(v)); // نرفع الصوت الخافت عند إعادة السماع
-    const buf = audio().createBuffer(1, samples.length, 16000), g = Math.min(8, 0.8 / (peak || 1)); buf.getChannelData(0).set(samples.map(v => v * g));
+    const long = m.items.filter(x => x.count > 2), say = t => { $('msg').textContent = t; };
+    let peak = 0; for (const v of samples) peak = Math.max(peak, Math.abs(v));
+    if (samples.length < 16000 * 1.5) return say('التسجيل قصير جدًا. اضغط «اقرأ»، اتلُ الآية، ثم اضغط «انتهيت».');
+    if (peak < 0.004) return say('ما وصلني صوت من الميكروفون. تأكد إنه مو مكتوم أو مستخدم في برنامج ثاني.');
+    const o = other(m, list);
+    if (o && o.fit < m.fit - GAP && o.heard > 0.7) { select(o.a); return say(`اللي سمعته أقرب للآية ${o.a}، وحددتها لك. اضغط «اقرأ» مرة ثانية.`); }
+    if (!m.items.length || m.fit > 0.95 || (o && o.fit < m.fit + GAP / 2)) return say(`ما قدرت أميّز الآية ${list[0].a} في التسجيل. قرّب الجهاز من فمك، في مكان بلا صدى، وابدأ من أولها. (${m.fit.toFixed(2)})`);
+    // نرفع الصوت الخافت عند إعادة السماع
+    const buf = audio().createBuffer(1, samples.length, 16000), g = Math.min(8, 0.8 / peak); buf.getChannelData(0).set(samples.map(v => v * g));
     result = { ...m, buf, list }; saved.warp = m.warp; saved.k = saved.k ? Math.sqrt(saved.k * m.k) : m.k;
     if (long.length > 1) { saved.hist.push(Math.round(mean(long.map(x => Math.abs(x.h / x.count - 1))) * 100)); saved.hist = saved.hist.slice(-10); }
     save(); report(); $('msg').textContent = 'اضغط أي مد في النتيجة لتسمعه منك ثم من الشيخ';
     $('panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // تسجيل جاهز من مسجل الجوال، لمن لا يعمل عنده الميكروفون هنا
+  async function fromFile(file) {
+    if (!file) return; halt(); $('msg').textContent = 'أحلل التسجيل…';
+    try {
+      const list = range(); await Promise.all([...new Set(list.map(y => y.page))].map(voice));
+      const b = await audio().decodeAudioData(await file.arrayBuffer()), rs = new Resampler(b.sampleRate), mono = new Float32Array(b.length);
+      for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) mono[i] += d[i] / b.numberOfChannels; }
+      await new Promise(r => setTimeout(r, 30)); settle(rs.push(mono.subarray(0, b.sampleRate * MAX_SEC)), null, list);
+    } catch (e) { $('msg').textContent = `ما قدرت أفتح هذا الملف. جرّب m4a أو mp3 أو wav. (${e.name})`; }
   }
 
   /* ---------- النتيجة ---------- */
@@ -197,7 +238,7 @@
   function advice(long) { // أوضح خلل واحد، حتى يعمل القارئ على شيء واحد
     const g = {}; long.forEach(x => (g[x.type] ??= []).push(x.h / x.count));
     const off = Object.entries(g).map(([t, v]) => [t, mean(v) - 1]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0];
-    if (off && Math.abs(off[1]) > TOL) return `أكثر شيء تعدّله: المد ${NAMES[off[0]]} ${off[1] > 0 ? 'أطول' : 'أقصر'} من بقية مدودك بنحو ${one(Math.abs(off[1]) * Follow.COUNT[off[0]])} حركة.`;
+    if (off && Math.abs(off[1]) > TOL) return `أكثر شيء تعدّله: المد ${NAMES[off[0]].split(' ').map(w => (w.startsWith('لل') ? w : 'ال' + w)).join(' ')} ${off[1] > 0 ? 'أطول' : 'أقصر'} من بقية مدودك بنحو ${one(Math.abs(off[1]) * Follow.COUNT[off[0]])} حركة.`;
     const w = long.filter(x => Math.abs(x.h / x.count - 1) > NEAR).length;
     return w ? `متوسط كل نوع مضبوط، لكن ${w === 1 ? 'مدًّا واحدًا خرج' : w === 2 ? 'مدّين خرجا' : w + ' مدود خرجت'} عن البقية. اسمعها وقارنها.` : long.length < 3 ? 'مضبوط. اقرأ آيتين أو أكثر معًا عشان يكون الحكم على النسبة أدق.' : 'النسبة بين مدودك مضبوطة. ثبّتها على آيات أطول.';
   }
@@ -209,7 +250,7 @@
     if (!mine) { $('head').textContent = `مدود الشيخ أيمن في ${name}`; $('say').textContent = long.length ? 'هذه مدوده الفعلية. اضغط «اقرأ» واقرأ بسرعتك أنت، والمقياس هو النسبة بين المدود.' : 'ما في هذه الآية مد طويل. زد آية من الأسفل.'; }
     else {
       const ok = long.filter(x => Math.abs(x.h / x.count - 1) <= TOL).length;
-      $('head').textContent = long.length ? `${ok} من ${long.length} من مدودك الطويلة على النسبة` : 'ما ظهر مد طويل في قراءتك'; $('say').textContent = long.length ? advice(long) : 'جرّب آية فيها حروف ملوّنة.';
+      $('head').textContent = long.length ? `${ok} من ${long.length} من مدودك الطويلة على النسبة` : 'ما ميّزت مدًّا طويلًا في قراءتك'; $('say').textContent = long.length ? advice(long) : 'قرّب الجهاز من فمك في مكان بلا صدى، واختر آية فيها حروف ملوّنة.';
     }
     const cell = (l, v) => `<div>${l}<b>${v}</b></div>`;
     $('tempo').innerHTML = (four.length > 1 ? cell(mine ? 'مدود الأربع عندك' : 'مدود الأربع عنده', `${one(Math.min(...four))} إلى ${one(Math.max(...four))}`) : '') + (short.length && mine ? cell('متوسط الطبيعي', one(mean(short))) : '')
@@ -246,6 +287,7 @@
   $('text').onclick = e => tap(e.target);
   $('text').onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('w')) { e.preventDefault(); tap(e.target); } };
   $('hear').onclick = () => (playing ? halt() : hearAyat(range()));
+  $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; fromFile(f); };
   $('read').onclick = start; $('stop').onclick = stop;
   $('less').onclick = () => { halt(); result = null; count--; mark(); report(); }; $('plus').onclick = () => { halt(); result = null; count++; mark(); report(); };
   $('more').onclick = () => { showAll = !showAll; report(); };
