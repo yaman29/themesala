@@ -1,9 +1,10 @@
 (async () => {
   'use strict';
-  const $ = id => document.getElementById(id), { Detector, Resampler } = MaddDetector;
+  const $ = id => document.getElementById(id);
   const NAMES = { muttasil: 'متصل', munfasil: 'منفصل', arid: 'عارض للسكون', leen: 'لين عارض', lazim: 'لازم', tabii: 'طبيعي', ghunnah: 'غنة' };
+  const RULES = { noon: ['نون مشددة', ''], meem: ['ميم مشددة', ''], ikhfa: ['إخفاء', 'عند الوصل فقط'], idgham: ['إدغام بغنة', 'عند الوصل فقط'], iqlab: ['إقلاب', 'عند الوصل فقط'], ikhfa_shafawi: ['إخفاء شفوي', 'عند الوصل فقط'], idgham_shafawi: ['إدغام شفوي', 'عند الوصل فقط'] };
   const ar = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]), one = x => (Math.round(x * 10) / 10).toFixed(1);
-  const TOL = 0.16, NEAR = 0.26, MAX_SEC = 360, SURE = 0.66, GAP = 0.03, WARPS = [0.9, 1, 1.13, 1.27], SCALE = 7.5;
+  const TOL = 0.16, NEAR = 0.26, GAP = 0.06, SCALE = 7.5;
   const load = () => { try { return JSON.parse(localStorage.getItem('mizan')) || {}; } catch { return {}; } };
   const saved = Object.assign({ k: null, hist: [], page: 28, zoom: false, mut: 5, warp: 0 }, load());
   const save = () => { try { localStorage.setItem('mizan', JSON.stringify(saved)); } catch { /* التصفح الخاص */ } };
@@ -13,6 +14,9 @@
   catch { $('text').textContent = 'تعذر تحميل الصفحات. تأكد من الاتصال ثم أعد فتح الموقع.'; return; }
   const by = Object.fromEntries(D.ayat.map(x => [x.a, x])), pages = [...new Set(D.ayat.map(x => x.page))];
   let ref = Follow.scale(D.ref, saved.mut);
+  // محرك التحليل في مسار مستقل
+  const engine = new Worker('engine.js'); engine.postMessage({ type: 'init', ref: D.ref, lda: D.lda });
+  const setup = list => ({ list, others: D.ayat.filter(y => y.page === list[0].page && !list.includes(y) && y.tpl), k: saved.k, warp: saved.warp, mut: saved.mut });
   let page = pages.includes(saved.page) ? saved.page : pages[0], sel = 0, count = 1, result = null, showAll = false;
 
   /* ---------- المصحف ---------- */
@@ -23,7 +27,7 @@
     let at = a;
     for (const e of y.ev) {
       if (e.w !== i) continue;
-      const cls = e.t === 'muttasil' ? 'm5' : e.t === 'lazim' ? 'm6' : e.t === 'munfasil' || (e.stop && e.t !== 'tabii') ? 'm4' : '';
+      const cls = e.t === 'muttasil' ? 'm5' : e.t === 'lazim' ? 'm6' : e.t === 'munfasil' || (e.stop && e.t !== 'tabii') ? 'm4' : e.t === 'ghunnah' ? 'm2' : '';
       if (!cls) continue;
       let p = e.a; while (p > at && /[\u064B-\u065F\u0670\u06D6-\u06ED]/.test(y.text[p])) p--;   // لا نفصل العلامة عن حرفها
       s.append(y.text.slice(at, p)); const m = document.createElement('i'); m.className = cls; m.textContent = y.text.slice(p, e.b); s.append(m); at = e.b;
@@ -93,12 +97,15 @@
   }
   const nodeOf = (a, i) => document.querySelector(`.w[data-a="${a}"][data-i="${i}"]`);
   const fail = () => { $('msg').textContent = 'تعذر تحميل صوت الشيخ. تأكد من الاتصال وجرّب مرة ثانية.'; };
+  // «سَفَرٍ فَعِدَّةٌ»: الحكم بين كلمتين يُكتب بهما معًا
+  function ruleText(y, e) { const [n, c] = RULES[e.rule], a = Math.max(0, e.x === -1 ? e.w - 1 : e.w), b = Math.min(y.w.length - 1, e.x === 1 ? e.w + 1 : e.w); return `${y.text.slice(y.w[a][0], y.w[b][1])}: ${n}، غنة${c && a !== b ? ' ' + c : ''}`; }
   async function hearWord(a, i) {
     halt(); session('playback'); audio(); const job = playing = {}, n = nodeOf(a, i), y = by[a], w = y.w[i];
     if (!(a >= sel && a < sel + count)) select(a);
     n.classList.add('load'); job.clean = () => n.classList.remove('load', 'on');
     const big = y.ev.filter(e => e.w === i && e.sh && e.sh[2] !== 'tabii' && e.sh[2] !== 'ghunnah');
-    $('msg').textContent = big.length ? big.map(e => `مد ${NAMES[e.sh[2]]}: مدّه الشيخ ${one(e.sh[1])} ثانية`).join('، ') : n.textContent;
+    const gh = y.ev.find(e => e.w === i && e.t === 'ghunnah');
+    $('msg').textContent = gh && !big.length ? ruleText(y, gh) : big.length ? big.map(e => `مد ${NAMES[e.sh[2]]}: مدّه الشيخ ${one(e.sh[1])} ثانية`).join('، ') : n.textContent;
     try { const buf = await sheikh(a); if (job.dead) return; n.classList.replace('load', 'on'); await clip(buf, w[2], w[3], job); } catch { if (!job.dead) fail(); }
     if (!job.dead) { playing = null; job.clean(); }
   }
@@ -132,14 +139,17 @@
     return h / n;
   }
   function follow(r) { // تُستدعى مع كل تحديث للشاشة
-    const { fo, det } = r.best, u = fo.now(det), now = det.time; let e = null, dur = 0;
-    const real = u.cur && u.cur.t !== 'tabii' ? u.cur : u.cur && u.cur.maybe && u.dur > ref.tabii * fo.k * 1.6 ? Object.assign({}, u.cur, { t: u.cur.maybe }) : null;
-    if (real && u.dur > 0.12) { e = real; dur = u.dur; r.held = { e, dur, at: now }; } else if (r.held && now - r.held.at < 0.55) { e = r.held.e; dur = r.held.dur; } else e = u.next;
-    const y = e && by[e.a], q = paint(e, dur, fo.k);
-    $('now').textContent = e ? y.text.slice(y.w[e.w][0], y.w[e.w][1]) : ''; $('kind').textContent = e ? (e.t === 'ghunnah' ? 'غنة' : `مد ${NAMES[e.t]}، ${Follow.COUNT[e.t]} حركات`) : 'ما بقي مد طويل';
-    if (now > 3 && r.top < 0.004) { $('cue').textContent = 'ما يوصلني صوت'; return; }
-    $('cue').textContent = !e ? '' : !dur ? 'القادم' : q > 1 + TOL ? 'زدت' : q >= 1 - TOL / 2 ? 'قف هنا' : 'مدّ';
-    const w = fo.started ? nodeOf(u.word.a, u.word.w) : null; if (w !== r.on) { r.on?.classList.remove('on'); w?.classList.add('on'); if (w) { const b = w.getBoundingClientRect(); if (b.top < 60 || b.bottom > innerHeight - $('dock').offsetHeight - 20) w.scrollIntoView({ block: 'center', behavior: 'smooth' }); } r.on = w; }
+    const u = r.u, k = u.k, now = u.now; let e = null, dur = 0;
+    // الشريط للمدود الطويلة وحدها. المد الجاري يبقى ظاهرًا نصف ثانية بعد نهايته، ثم يظهر القادم
+    const real = u.cur && u.cur.big ? u.cur : u.cur && u.dur > ref.tabii * k * 1.7 ? Object.assign({}, u.cur, { t: u.cur.maybe }) : null;
+    if (real && u.dur > 0.12) { e = real; dur = u.dur; r.held = { e, dur, at: now }; } else if (r.held && now - r.held.at < 0.6) { e = r.held.e; dur = r.held.dur; } else e = u.next;
+    const y = e && by[e.a], q = paint(e, dur, k), set = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
+    set('now', e ? y.text.slice(y.w[e.w][0], y.w[e.w][1]) : ''); set('kind', e ? `${NAMES[e.t]} ${Follow.COUNT[e.t]}` : 'ما بقي مد طويل');
+    set('cue', now > 3 && u.top < 0.004 ? 'ما يوصلني صوت' : !e ? '' : !dur ? 'القادم' : q > 1 + TOL ? 'زدت' : q >= 1 - TOL / 2 ? 'قف هنا' : 'مدّ');
+    // الغنة في سطرها، من لحظة حرفها إلى نهايته
+    if (u.gh && u.dur > 0.18) r.gh = { e: u.gh, dur: u.dur, at: now }; const g = r.gh && now - r.gh.at < 0.35 ? r.gh : null;
+    set('gh', g ? `${RULES[g.e.rule][0]}: ${g.dur >= ref.ghunnah * k * 0.9 ? 'تمّت الغنة' : 'غُنّ'}` : ''); $('ghb').style.setProperty('--f', g ? Math.min(1, g.dur / (ref.ghunnah * k)) : 0);
+    const w = u.word ? nodeOf(u.word.a, u.word.w) : null; if (w !== r.on) { r.on?.classList.remove('on'); w?.classList.add('on'); if (w) { const b = w.getBoundingClientRect(); if (b.top < 60 || b.bottom > innerHeight - $('dock').offsetHeight - 20) w.scrollIntoView({ block: 'center', behavior: 'smooth' }); } r.on = w; }
   }
   async function start() {
     halt(); session('play-and-record'); const c = audio(); let stream; $('read').disabled = true;
@@ -155,67 +165,49 @@
         : no ? 'المتصفح منع الميكروفون. اضغط أيقونة القفل جنب الرابط، اسمح بالميكروفون، ثم حدّث الصفحة.' : `تعذر البدء (${e?.name || 'خطأ'}). جرّب مرة ثانية، أو حلّل تسجيلًا جاهزًا.`;
     } finally { $('read').disabled = false; }
   }
-  const track = (warp, list) => ({ warp, det: new Detector({ warp }), fo: new Follow.Follower(list, ref, saved.k) });
-  const many = (warps, list) => { const t = warps.map(w => track(w, list)); t[0].det.twins = t.slice(1).map(x => x.det); return t; };
   // عقدة الالتقاط: AudioWorklet، أو الطريقة القديمة إن لم يدعمها المتصفح
   async function catcher(c) {
     try { await (c.tapReady ??= c.audioWorklet.addModule('tap.js')); const n = new AudioWorkletNode(c, 'tap'); return { n, on: f => { n.port.onmessage = f && (e => f(e.data)); } }; }
     catch { const n = c.createScriptProcessor(4096, 1, 1); return { n, on: f => { n.onaudioprocess = f && (e => f(e.inputBuffer.getChannelData(0).slice())); } }; }
   }
   function begin(c, stream, list, mic) {
-    const src = c.createMediaStreamSource(stream), rs = new Resampler(c.sampleRate);
-    // أول مرة لا نعرف طبقة صوت القارئ، فنتابعه بأربع طبقات معًا ونعتمد الأقرب. بعدها تكفي طبقته المحفوظة
-    const tracks = many(saved.warp ? [saved.warp] : WARPS, list);
-    const r = rec = { stream, src, mic, rs, tracks, q: [], best: tracks[tracks.length > 1 ? 1 : 0], list, chunks: [], n: 0, top: 0 };
-    mic.on(x => r.q.push(x)); src.connect(mic.n); mic.n.connect(c.destination);
-    // نحلل ما وصل في كل إطار شاشة بميزانية زمنية، فتبقى الشاشة سلسة. لو تأخرنا نكتفي بمتابعة واحدة
+    const src = c.createMediaStreamSource(stream), r = rec = { stream, src, mic, list, u: null, fresh: false };
+    engine.postMessage({ type: 'begin', rate: c.sampleRate, ...setup(list) });
+    mic.on(x => engine.postMessage({ type: 'pcm', x }, [x.buffer])); src.connect(mic.n); mic.n.connect(c.destination);
     const loop = () => {
-      if (rec !== r) return; const t0 = performance.now(); let any = 0;
-      while (r.q.length && performance.now() - t0 < 24) { const x = keep(r, r.q.shift()); r.tracks[0].det.push(x); for (const t of r.tracks) t.fo.update(t.det); any = 1; }
-      if (r.tracks.length > 1) {
-        if (r.best.fo.time.length > 25 || r.q.length > 12) r.best = r.tracks.reduce((a, b) => (b.fo.total < a.fo.total ? b : a));
-        if (r.best.fo.time.length > 150 || r.q.length > 12) { r.best.det.buf = r.tracks[0].det.buf; r.best.det.twins = []; r.tracks = [r.best]; }
-      }
-      if (any) { follow(r); $('lv').firstElementChild.style.width = Math.max(0, Math.min(100, (r.best.det.f.at(-1)?.db ?? -80) * 2 + 130)) + '%'; }
-      if (r.n > MAX_SEC * 16000) stop(); else requestAnimationFrame(loop);
+      if (rec !== r) return;
+      if (r.fresh) { r.fresh = false; follow(r); $('lv').firstElementChild.style.width = Math.max(0, Math.min(100, r.u.db * 2 + 130)) + '%'; if (r.u.full) return stop(); }
+      requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
     (document.featurePolicy?.allowsFeature?.('screen-wake-lock') === false ? null : navigator.wakeLock?.request('screen'))?.then(l => { rec === r ? r.lock = l : l.release(); }).catch(() => {});
-    shown = '-'; $('idle').hidden = true; $('live').hidden = false; document.body.classList.add('rec-on'); follow(r);
+    shown = '-'; for (const id of ['now', 'kind', 'cue', 'gh']) $(id).textContent = ''; $('beads').innerHTML = ''; $('ghb').style.setProperty('--f', 0);
+    $('idle').hidden = true; $('live').hidden = false; document.body.classList.add('rec-on');
   }
-  function keep(r, raw) { const x = r.rs.push(raw); r.chunks.push(x); r.n += x.length; for (const v of x) if (v > r.top) r.top = v; return x; }
+  let waiting = null; // الآيات التي ننتظر حكمها من المحرك
+  engine.onmessage = ({ data: d }) => {
+    if (d.type === 'state') { if (rec) { rec.u = d; rec.fresh = true; } }
+    else if (d.type === 'done') { const list = waiting; waiting = null; if (list) judge(d.all, d.m, d.other, list); }
+    else { waiting = null; if (rec) stop(); $('msg').textContent = `صار خطأ في التحليل (${d.text}). حدّث الصفحة وجرّب.`; }
+  };
+  engine.onerror = () => { $('msg').textContent = 'تعذر تشغيل محرك التحليل. حدّث الصفحة وجرّب.'; };
   function stop() {
     const r = rec; if (!r) return; rec = null;
-    r.mic.on(null); r.src.disconnect(); r.mic.n.disconnect(); while (r.q.length) { const x = keep(r, r.q.shift()); r.tracks[0].det.push(x); for (const t of r.tracks) t.fo.update(t.det); } r.stream.getTracks().forEach(t => t.stop()); r.lock?.release(); session('playback'); r.on?.classList.remove('on'); document.body.classList.remove('rec-on');
-    $('live').hidden = true; $('idle').hidden = false;
-    const all = new Float32Array(r.n); let o = 0; for (const x of r.chunks) { all.set(x, o); o += x.length; }
-    settle(all, r.tracks, r.list);
+    r.mic.on(null); r.src.disconnect(); r.mic.n.disconnect(); r.stream.getTracks().forEach(t => t.stop()); r.lock?.release(); session('playback'); r.on?.classList.remove('on'); document.body.classList.remove('rec-on');
+    $('live').hidden = true; $('idle').hidden = false; $('msg').textContent = 'أحلل قراءتك…'; waiting = r.list; engine.postMessage({ type: 'end' });
   }
-  // يختار أقرب طبقة صوت ثم يحكم. tracks: متابعات جاهزة أو فارغة إن كان الصوت من ملف
-  function settle(all, tracks, list) {
-    const done = ts => { ts[0].det.finish(); return ts.map(t => { t.fo.update(t.det); return Object.assign(t.fo.measure(t.det) || { fit: 9, items: [], heard: 0 }, { warp: t.warp, det: t.det }); }); };
-    const all4 = () => { const ts = many(WARPS, list); ts[0].det.push(all); return done(ts); }, low = v => v.reduce((a, b) => (b.fit < a.fit ? b : a));
-    let m = tracks ? low(done(tracks)) : low(all4()); if (tracks && tracks.length === 1 && m.fit > SURE) m = low([m, ...all4()]); // ربما قارئ آخر على نفس الجهاز
-    judge(all, m, list);
-  }
-  /* هل قرأ الآية المحددة فعلًا؟ لا يصلح حد ثابت، فالصدى والضجيج يبعدان البصمة وإن صحت القراءة.
-     لذلك نقارنها ببقية آيات الصفحة: يكفي أن تكون المحددة أقربها. */
-  function other(m, list) {
-    if (m.fit <= SURE) return null; let best = null;
-    for (const y of D.ayat) if (y.page === list[0].page && !list.includes(y) && y.tpl) { const f = new Follow.Follower([y], ref, null); f.update(m.det); const x = f.measure(m.det); if (x && (!best || x.fit < best.fit)) best = { fit: x.fit, heard: x.heard, a: y.a }; }
-    return best;
-  }
-  function judge(samples, m, list) {
-    const long = m.items.filter(x => x.count > 2), say = t => { $('msg').textContent = t; };
+  function judge(samples, m, o, list) {
+    let long = []; const say = t => { $('msg').textContent = t; };
     let peak = 0; for (const v of samples) peak = Math.max(peak, Math.abs(v));
     if (samples.length < 16000 * 1.5) return say('التسجيل قصير جدًا. اضغط «اقرأ»، اتلُ الآية، ثم اضغط «انتهيت».');
     if (peak < 0.004) return say('ما وصلني صوت من الميكروفون. تأكد إنه مو مكتوم أو مستخدم في برنامج ثاني.');
-    const o = other(m, list);
     if (o && o.fit < m.fit - GAP && o.heard > 0.7) { select(o.a); return say(`اللي سمعته أقرب للآية ${o.a}، وحددتها لك. اضغط «اقرأ» مرة ثانية.`); }
-    if (!m.items.length || m.fit > 0.95 || (o && o.fit < m.fit + GAP / 2)) return say(`ما قدرت أميّز الآية ${list[0].a} في التسجيل. قرّب الجهاز من فمك، في مكان بلا صدى، وابدأ من أولها. (${m.fit.toFixed(2)})`);
+    if (!m.items.length || m.fit > 1.78 || (o && o.fit < m.fit + GAP / 2)) return say(`ما قدرت أميّز الآية ${list[0].a} في التسجيل. قرّب الجهاز من فمك، في مكان بلا صدى، وابدأ من أولها. (${m.fit.toFixed(2)})`);
     // نرفع الصوت الخافت عند إعادة السماع
     const buf = audio().createBuffer(1, samples.length, 16000), g = Math.min(8, 0.8 / peak); buf.getChannelData(0).set(samples.map(v => v * g));
-    result = { ...m, buf, list }; saved.warp = m.warp; saved.k = saved.k ? Math.sqrt(saved.k * m.k) : m.k;
+    // لو أعاد القارئ كلمة نعتمد آخر مرة قالها
+    const last = new Map(); m.items.forEach(x => last.set(x.id, Object.assign(x, { again: last.has(x.id) }))); m.items = [...last.values()].sort((a, b) => a.start - b.start);
+    long = m.items.filter(x => x.count > 2); result = { ...m, buf, list }; saved.warp = m.warp; saved.k = saved.k ? Math.sqrt(saved.k * m.k) : m.k;
     if (long.length > 1) { saved.hist.push(Math.round(mean(long.map(x => Math.abs(x.h / x.count - 1))) * 100)); saved.hist = saved.hist.slice(-10); }
     save(); report(); $('msg').textContent = 'اضغط أي مد في النتيجة لتسمعه منك ثم من الشيخ';
     $('panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -226,9 +218,9 @@
     if (!file) return; halt(); $('msg').textContent = 'أحلل التسجيل…';
     try {
       const list = range(); await Promise.all([...new Set(list.map(y => y.page))].map(voice));
-      const b = await audio().decodeAudioData(await file.arrayBuffer()), rs = new Resampler(b.sampleRate), mono = new Float32Array(b.length);
+      const b = await audio().decodeAudioData(await file.arrayBuffer()), mono = new Float32Array(b.length);
       for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) mono[i] += d[i] / b.numberOfChannels; }
-      await new Promise(r => setTimeout(r, 30)); settle(rs.push(mono.subarray(0, b.sampleRate * MAX_SEC)), null, list);
+      waiting = list; engine.postMessage({ type: 'file', x: mono, rate: b.sampleRate, ...setup(list) }, [mono.buffer]);
     } catch (e) { $('msg').textContent = `ما قدرت أفتح هذا الملف. جرّب m4a أو mp3 أو wav. (${e.name})`; }
   }
 
@@ -244,7 +236,7 @@
   }
   function report() {
     const mine = !!result, list = mine ? result.list : range();
-    const all = mine ? result.items : list.flatMap(y => y.ev.filter(e => e.sh).map(e => ({ ayah: y.a, w: e.w, type: e.sh[2], count: Follow.COUNT[e.sh[2]], a: e.a, b: e.b, sh: e.sh, h: Follow.COUNT[e.sh[2]] * e.sh[1] / ref[e.sh[2]] })));
+    const all = mine ? result.items : list.flatMap(y => y.ev.filter(e => e.sh).map(e => ({ rule: e.rule, ayah: y.a, w: e.w, type: e.sh[2], count: Follow.COUNT[e.sh[2]], a: e.a, b: e.b, sh: e.sh, h: Follow.COUNT[e.sh[2]] * e.sh[1] / ref[e.sh[2]] })));
     const long = all.filter(x => x.count > 2), gh = all.filter(x => x.type === 'ghunnah').map(x => x.h / 2), four = long.filter(x => x.count === 4 && x.type !== 'leen').map(x => x.h), short = all.filter(x => x.type === 'tabii').map(x => x.h);
     const name = list.length > 1 ? `الآيات ${list[0].a} إلى ${list.at(-1).a}` : `الآية ${list[0].a}`;
     if (!mine) { $('head').textContent = `مدود الشيخ أيمن في ${name}`; $('say').textContent = long.length ? 'هذه مدوده الفعلية. اضغط «اقرأ» واقرأ بسرعتك أنت، والمقياس هو النسبة بين المدود.' : 'ما في هذه الآية مد طويل. زد آية من الأسفل.'; }
@@ -260,7 +252,7 @@
     show.forEach(x => {
       const y = by[x.ayah], r = x.h / x.count - 1, b = Object.assign(document.createElement('button'), { className: 'row' }), c = x.type === 'muttasil' ? '--five' : x.count === 6 ? '--six' : x.count === 4 ? '--four' : '--two', pc = v => Math.min(100, v / SCALE * 100);
       const tag = Math.abs(r) <= TOL ? ['good', 'مضبوط'] : Math.abs(r) <= NEAR ? ['', r > 0 ? 'أطول قليلًا' : 'أقصر قليلًا'] : ['bad', r > 0 ? 'طويل' : 'قصير'];
-      b.innerHTML = `<span class="t"><q></q>${NAMES[x.type]}</span><span class="bar">${mine ? `<span class="goal" style="inset-inline-start:${pc(x.count * (1 - TOL))}%;width:${pc(x.count * 2 * TOL)}%"></span>` : ''}<span class="len" style="width:${pc(x.h)}%;--c:var(${c})"></span></span><span class="v"><b>${one(x.h)}</b>${mine ? `<span class="${tag[0]}">${tag[1]}</span>` : 'حركة'}</span>`;
+      b.innerHTML = `<span class="t"><q></q>${x.rule ? RULES[x.rule][0] : NAMES[x.type]}${x.again ? '، آخر إعادة' : ''}</span><span class="bar">${mine ? `<span class="goal" style="inset-inline-start:${pc(x.count * (1 - TOL))}%;width:${pc(x.count * 2 * TOL)}%"></span>` : ''}<span class="len" style="width:${pc(x.h)}%;--c:var(${c})"></span></span><span class="v"><b>${one(x.h)}</b>${mine ? `<span class="${tag[0]}">${tag[1]}</span>` : 'حركة'}</span>`;
       b.querySelector('q').textContent = y.text.slice(y.w[x.w][0], y.w[x.w][1]);
       b.onclick = () => compare(x, b); $('rows').append(b);
     });

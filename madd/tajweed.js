@@ -27,6 +27,8 @@
     }
     return out;
   }
+  // حكم النون الساكنة والتنوين بحسب ما بعدها. x في الحدث: 1 يحتاج الكلمة التالية، -1 السابقة
+  const nun = (l, apart) => (l.c === 'ب' ? 'iqlab' : 'يومن'.includes(l.c) && apart ? 'idgham' : 'ikhfa');
   const has = (l, m) => !!l && l.m.includes(m);
   const vowelled = l => /[\u064B-\u0650]/.test(l.m);
   const isHamza = l => !!l && HAMZAS.includes(l.c);
@@ -101,16 +103,21 @@
         if (last && has(l, FATHATAN) && l.c !== 'ة') { t += 1 + (has(l, SHADDA) ? 1 : 0); add('tabii', L[i + 1] || l, w, { stop: 1, iwad: 1 }); continue; }
         // الغنة
         const nl = n || (next && next.L.find(x => x.c !== WASL)), crossWasl = !n && next && next.L[0].c === WASL;
-        if ((l.c === 'ن' || l.c === 'م') && has(l, SHADDA)) { t += 0; add('ghunnah', l, w); if (vowelled(l)) t += 1; continue; }
+        if (w === 0 && i === 0 && has(l, SHADDA)) { t += 1; continue; } // شدة أول الآية من إدغام آخر ما قبلها، ولا تُنطق عند البدء
+        if ((l.c === 'ن' || l.c === 'م') && has(l, SHADDA)) {
+          // الشدة أول الكلمة ناتجة عن إدغام ما قبلها، فالغنة تزول لو وقف القارئ على الكلمة السابقة
+          const pv = i === 0 && w ? words[w - 1].L.at(-1) : null;
+          add('ghunnah', l, w, { rule: pv ? (pv.c === 'م' ? 'idgham_shafawi' : 'idgham') : l.c === 'ن' ? 'noon' : 'meem', x: pv ? -1 : 0 }); if (vowelled(l)) t += 1; continue;
+        }
         if (l.c === 'ن' && !vowelled(l) && !has(l, SUKUN) && nl && !crossWasl && !'لر'.includes(nl.c)) {
-          if (!(('نم').includes(nl.c) && has(nl, SHADDA))) add('ghunnah', l, w);  // «مِن نِّعمة»: الغنة محسوبة على الحرف المشدد
+          if (!(('نم').includes(nl.c) && has(nl, SHADDA))) add('ghunnah', l, w, { rule: nun(nl, !n), x: n ? 0 : 1 });  // «مِن نِّعمة»: الغنة محسوبة على الحرف المشدد
           continue;
         }
-        if (l.c === 'م' && !vowelled(l) && !has(l, SUKUN) && nl && !crossWasl && nl.c === 'ب') { add('ghunnah', l, w); continue; }
+        if (l.c === 'م' && !vowelled(l) && !has(l, SUKUN) && nl && !crossWasl && nl.c === 'ب') { add('ghunnah', l, w, { rule: 'ikhfa_shafawi', x: n ? 0 : 1 }); continue; }
         const tan = [...TANWEEN].some(x => has(l, x));
         if (tan && next && !crossWasl) {
           t += 2; const f = next.L[0];
-          if ('يو'.includes(f.c) || 'صذثكجشقسدطزفتضظ'.includes(f.c) || f.c === 'ب') add('ghunnah', l, w);
+          if ('يو'.includes(f.c) || 'صذثكجشقسدطزفتضظ'.includes(f.c) || f.c === 'ب') add('ghunnah', l, w, { rule: nun(f, true), x: 1 });
           continue;
         }
         t += (has(l, SHADDA) ? 1 : 0) + 1;

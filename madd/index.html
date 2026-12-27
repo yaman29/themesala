@@ -38,7 +38,7 @@ main{max-width:1240px;margin:auto;display:grid;grid-template-columns:minmax(0,1f
 .flow{line-height:2.5!important;text-align:justify}.flow .ln{display:inline;white-space:normal}.flow .w{margin-inline:.1em}
 .w{cursor:pointer;border-radius:.3em;padding:.12em .06em;transition:background .15s}
 .w.sel{background:var(--sel)}.w.on{background:var(--hit)}.w.load{opacity:.45}
-.w i{font-style:normal}.m4{color:var(--four)}.m5{color:var(--five)}.m6{color:var(--six)}
+.w i{font-style:normal}.m4{color:var(--four)}.m2{color:var(--two)}.m5{color:var(--five)}.m6{color:var(--six)}
 .go{display:inline-grid;place-items:center;width:1.45em;height:1.45em;border-radius:50%;background:var(--two);color:var(--page);vertical-align:middle;flex:none;position:relative;font-size:clamp(12px,.72em,20px)}
 .go::after{content:"";position:absolute;inset:-9px}
 .go svg{width:.62em;fill:currentColor;display:block}.go.on{background:var(--four)}
@@ -71,12 +71,13 @@ h2{font-size:21px;line-height:1.35;font-weight:600;margin:0 0 4px;text-wrap:bala
 #msg{font-size:14px;min-height:22px;margin:0 0 6px;text-align:center}
 .file{display:block;text-align:center;font-size:14px;padding:10px 0 2px;cursor:pointer;position:relative}.file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
 #live{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center}
-.up{display:flex;align-items:baseline;gap:10px;min-height:44px}#now{font:26px/1.6 "Amiri Quran",serif}#kind{font-size:14px;opacity:.85}#cue{margin-inline-start:auto;font-size:20px;font-weight:600}
+.up{display:flex;align-items:baseline;gap:10px;min-height:44px}#now{font:26px/1.6 "Amiri Quran",serif}#now,#kind,#cue{white-space:nowrap}#kind{font-size:14px;opacity:.85}#cue{margin-inline-start:auto;font-size:19px;font-weight:600}
 .beads{grid-column:1/-1;display:flex;gap:5px;height:58px;--b:#fff}.beads span{flex:1;border-radius:10px;background:#ffffff24;position:relative;overflow:hidden}
 .beads span::before{content:"";position:absolute;inset:0;background:var(--b);transform-origin:right;transform:scaleX(var(--f,0))}
 .beads span:last-child{box-shadow:inset 6px 0 #ffd24d}
 .beads.n4{--b:#ff9db3}.beads.n5{--b:#ffb070}.beads.n6{--b:#cbb4ff}.beads.n2{--b:#8fe0e4}.beads.full{--b:#ffd24d}.beads.over{--b:#ff5a4d}
 .beads small{position:relative;display:grid;place-items:center;height:100%;font-size:17px;font-weight:600;color:#fff;text-shadow:0 0 5px #0009}
+#ghb{grid-column:1/-1;height:30px;border-radius:9px;position:relative;overflow:hidden;font-size:15px;line-height:30px;text-align:center}#ghb::before{content:"";position:absolute;inset:0;background:#2b8f96;transform-origin:right;transform:scaleX(var(--f,0))}#ghb span{position:relative}
 #live .stop{width:88px;height:46px;border-radius:14px;background:#fff;color:#b4123c;font-weight:600}
 #lv{grid-column:1/-1;height:4px;border-radius:2px;background:#ffffff1f;overflow:hidden}#lv i{display:block;height:100%;background:#fff;width:0}
 footer{max-width:1240px;margin:auto;padding:18px 16px 160px;font-size:14px;color:#d3e6e6}footer a{color:inherit}
@@ -97,7 +98,7 @@ footer{max-width:1240px;margin:auto;padding:18px 16px 160px;font-size:14px;color
 <main>
   <section id="mushaf" aria-label="صفحة المصحف">
     <div id="text"></div>
-    <div class="keys"><span><b class="m4">منفصل وعارض</b> 4</span><label for="mut"><b class="m5">متصل</b> <select id="mut"><option value="5">5</option><option value="4">4</option></select></label><span><b class="m6">لازم</b> 6</span><button id="zoom" aria-pressed="false">نص أكبر</button></div>
+    <div class="keys"><span><b class="m4">منفصل وعارض</b> 4</span><label for="mut"><b class="m5">متصل</b> <select id="mut"><option value="5">5</option><option value="4">4</option></select></label><span><b class="m6">لازم</b> 6</span><span><b class="m2">غنة</b></span><button id="zoom" aria-pressed="false">نص أكبر</button></div>
   </section>
   <section id="panel" aria-live="polite">
     <h2 id="head"></h2><p id="say"></p>
@@ -123,11 +124,11 @@ footer{max-width:1240px;margin:auto;padding:18px 16px 160px;font-size:14px;color
   <div id="live" hidden>
     <div class="up"><span id="now"></span><span id="kind"></span><span id="cue"></span></div>
     <button class="stop" id="stop">انتهيت</button>
+    <div id="ghb"><span id="gh"></span></div>
     <div class="beads" id="beads" role="img" aria-label="شريط حركات المد"></div>
     <div id="lv"><i></i></div>
   </div>
 </div>
-<script src="detector.js"></script>
 <script src="follow.js"></script>
 <script src="app.js"></script>
 </body>

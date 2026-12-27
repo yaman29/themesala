@@ -56,7 +56,7 @@ for (const a of Object.keys(T).map(Number).sort((x, y) => x - y)) {
     for (const v of evw[w]) {
       const [g, l] = pick.get(v) || [null, null], guess = l ? l.guess : s + (e - s) * 0.7; if (g) used.add(g);
       const y = { t: v.type, a: v.a, b: v.b, w: +w, at: Math.round((g ? g.start : guess) / H) };
-      for (const k of ['maybe', 'only', 'stop']) if (v[k]) y[k] = v[k];
+      for (const k of ['maybe', 'only', 'stop', 'rule', 'x']) if (v[k]) y[k] = v[k];
       if (g) { y.sh = [r2(g.start), r2(g.dur), l.type]; (samples[l.type] ??= []).push([g.dur, a, words[w].s]); } else if (l) (samples['miss_' + l.type] ??= []).push([0, a, words[w].s]);
       ev.push(y);
     }
