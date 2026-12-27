@@ -4,8 +4,8 @@
 (function (root) {
   'use strict';
   const C = 10, STEP = 4, CTX = 4, DIM = 18;       // خطوة = 4 إطارات = 40 مللي ثانية، والبصمة من 4 خطوات
-  const G = (typeof process !== 'undefined' && process.env.T ? process.env.T : '5,11,0.9,1.8,4,4').split(',').map(Number);
-  const JUMP = G[0], LEAP = G[1], SCALE = G[2], SKIP = [0.12, 0, 0.12, 0.35], GARBAGE = G[3], HOLD = G[4], WAIT = G[5];
+  const G = (typeof process !== 'undefined' && process.env.T ? process.env.T : '5,11,0.9,1.8,4,4,14').split(',').map(Number);
+  const JUMP = G[0], LEAP = G[1], SCALE = G[2], SKIP = [0.12, 0, 0.12, 0.35], GARBAGE = G[3], HOLD = G[4], WAIT = G[5], SPLIT = G[6];
   let LDA = null;                                   // إسقاط متعلَّم من عدة قراء (tools/lda.py)
   let PRE = [];                                     // بصمة الاستعاذة والبسملة
   const learn = (m, pre) => { LDA = m; PRE = pre || []; };
@@ -83,10 +83,10 @@
       const cur = this.wordAt[bs], F1 = this.first;
       this.words.forEach(({ s }, w) => { // بدايات الكلمات
         // الدخول من الصمت: لأول الآية أو الاستعاذة أو البسملة مجانًا، ولوسط الآية بتكلفة عالية
-        const g = this.G + (w <= F1 ? 0 : 10 + 0.05 * (w - F1)); if (g < N[s] && (w <= F1 || paused)) { N[s] = g; b[s] = 5; }
+        const g = this.G + (w <= F1 ? 0 : 28 + 0.1 * (w - F1)); if (g < N[s] && (w <= F1 || paused)) { N[s] = g; b[s] = 5; }
         if (!this.bt.length || (w < F1 && cur >= F1)) return;
         // من كلمة إلى أخرى: التالية، أو رجوع (أسهل بعد سكتة)، أو من الاستعاذة إلى الآية مباشرة
-        const next = w === cur + 1 || (cur < F1 && w === F1), j = bv + (next ? (paused ? 0 : 1) : w <= cur ? (paused ? JUMP : LEAP) + 0.1 * (cur - w) : JUMP + 6 + 2 * (w - cur));
+        const next = w === cur + 1 || (cur < F1 && w === F1), j = bv + (next ? (paused ? 0 : 1) : w <= cur ? (paused ? JUMP : LEAP) + 0.1 * (cur - w) : 18 + 2 * (w - cur));   // القارئ لا يتجاوز كلمات إلا نادرًا
         if (j < N[s]) { N[s] = j; b[s] = 4; }
       });
       for (let i = 0; i < n; i++) {
@@ -106,8 +106,10 @@
       this.seen0.push(this.view);
     }
     // المسار النهائي: لكل خطوة موضعها في تلاوة الشيخ (-1 قبل بداية الآية)
-    path() {
-      const out = new Int32Array(this.bt.length); let i = this.pos;
+    path(full) { // full: تلاوة كاملة معروفة (لبناء البصمة)، فتنتهي حتمًا عند آخر الآية
+      // القارئ ينهي تلاوته عند آخر كلمة، لا وسطها: نرجّح النهاية التي توافق ذلك
+      let i = this.pos, bv = 1e9; for (let q = 0; q < this.n; q++) { const w = this.words[this.wordAt[q]], v = this.D[q] + (full ? 3 * (this.n - 1 - q) : Math.min(40, 0.5 * (w.e - 1 - q)) + (this.words[this.wordAt[q] + 1]?.a === w.a ? 4 : 0)); if (v < bv) { bv = v; i = q; } }
+      const out = new Int32Array(this.bt.length);
       for (let t = this.bt.length - 1; t >= 0; t--) { out[t] = i; if (i < 0) continue; const k = this.bt[t][i]; i = k === 5 ? -1 : k === 4 ? this.src[t] : k >= 100 ? i - (k - 100) : i - k; }
       return out;
     }
@@ -138,9 +140,22 @@
     /* للشاشة: الكلمة، والمد الجاري (cur) والقادم (next)، والغنة الجارية (gh).
        لا يظهر حكم إلا بعد الوصول إلى حرفه نفسه، لا من أول الكلمة. */
     now(det) {
-      const seg = det.seg, dur = seg ? det.time - seg.a * 0.01 + 0.03 : 0, i = Math.max(0, this.view); let cur = null, gh = null;
+      let seg = det.seg; const i = Math.max(0, this.view);
+      /* مد التصق بصوت الكلمة التالية («تختانونَ أَنفسكم»): إن انتقل المتتبع لكلمة أخرى ومعه تغيّر في الصوت
+         فالصوت من تلك اللحظة صوت جديد */
+      if (seg) {
+        const j = this.time.length - 1, w = this.wordAt[i], c = this.cut && this.cut.a === seg.a ? this.cut : (this.cut = { a: seg.a, from: seg.a, w: -1 });
+        let q = j; while (q > 0 && this.time[q - 1] >= c.from + 4 && this.wordAt[this.seen0[q - 1]] === w) q--;
+        if (c.w < 0) c.w = this.wordAt[this.seen0[Math.min(j, q)] ?? i];
+        if (w !== c.w && j - q >= 5 && this.time[q] - c.from > 20) {
+          let nov = 0; for (let x = this.time[q] - 25; x < this.time[q] + 8; x++) if (x > c.from + 8 && det.f[x] && det.f[x].nov > nov) nov = det.f[x].nov;
+          if (nov >= SPLIT) { c.from = this.time[q]; c.w = w; }
+        }
+        seg = { a: c.from, id: seg.a + ':' + c.from };
+      }
+      const dur = seg ? det.time - seg.a * 0.01 + 0.03 : 0; let cur = null, gh = null, from0 = 0;
       if (seg && this.started) {
-        let j = this.time.length - 1; while (j > 0 && this.time[j] > seg.a) j--; const from = this.seen0[j] ?? i;     // أين كان القارئ حين بدأ هذا الصوت
+        let j = this.time.length - 1; while (j > 0 && this.time[j] > seg.a) j--; from0 = Math.min(j + 3, this.seen0.length - 1); const from = this.seen0[j] ?? i;     // أين كان القارئ حين بدأ هذا الصوت
         const e = this.pick(i, dur, 16, true);
         if (e && e.t === 'ghunnah') { if (!e.sh) { if (e.x && dur > 0.25 && Math.abs(i - e.from) <= 3 && Math.abs(from - e.from) <= 3) gh = e; } else if (i >= e.from && from >= e.from - 3 && from <= e.from + 8) gh = e; }
         else if (e && !e.only && (e.big || e.maybe) && i >= e.from - 2) { const g = e.maybe && this.after(e, seg.a * 0.01); if (g) gh = g; else cur = e; }
@@ -148,11 +163,26 @@
       const W = this.words[this.wordAt[i]], on = this.started && W.a > 0 && this.sure >= 7;
       // الحكم الذي في الكلمة الحالية: المد من أول كلمته، والغنة لا تظهر إلا عند حرفها
       const rule = on ? this.E.find(e => e.a === W.a && e.w === W.w && !e.only && (e.t === 'ghunnah' ? i >= e.from - 1 && i <= Math.max(e.to, e.from + 2) + 1 : e.big && i <= e.to + 2)) || null : null;
-      if (!cur && !gh && rule && rule.t === 'ghunnah') gh = rule;
+      if (!cur && !gh && rule && rule.t === 'ghunnah') {
+        const p0 = this.seen0[from0] ?? i, W0 = this.words[this.wordAt[p0]]; // صوت بدأ في مد كلمة سابقة وما زال مستمرًا ليس غنة هذه الكلمة
+        const m = seg && dur > 0.5 && (W0.w !== W.w || W0.a !== W.a) ? this.E.find(e => (e.maybe || e.big) && e.t !== 'ghunnah' && e.a === W0.a && e.w === W0.w && p0 >= e.from - 6 && p0 <= e.to + 2) : null;
+        if (m) cur = m; else gh = rule;
+      }
       // موضع وقف عادةً («معدوداتٍ ۚ فمن»): لا تُحسب غنة الوصل إلا بعد أن ينتهي مد الكلمة، وإلا فالصوت هو المد العارض
       if (gh && !gh.sh && gh.x === 1) { const m = this.E.find(e => e.a === gh.a && e.w === gh.w && e.maybe && e.from < gh.from); if (m && !(seg && this.after(m, seg.a * 0.01))) { if (!cur && seg) cur = m; gh = null; } else if (dur < 0.4) gh = null; }
+      if (seg && this.started) {
+        // الوقف وسط الآية: صوت أطول من الطبيعي في كلمة فيها حرف مد أو لين هو مدها العارض
+        const near = x => this.E.find(e => e.maybe && e.a === x.a && e.w === x.w && dur > (e.only ? 0.75 * this.ref.leen : (e.wq ? 1.7 : 2.5) * this.ref.tabii) * this.k);
+        // الصوت ينتمي للكلمة التي بدأ فيها، وإن طال حتى سبقه المتتبع إلى ما بعدها
+        const p0 = this.seen0[from0] ?? i, W0 = this.words[this.wordAt[p0]];
+        if (dur > 0.45 && !(cur && cur.a === W0.a && cur.w === W0.w) && !(gh && gh.w === W0.w)) { const e = this.E.find(e => e.big && !e.only && e.a === W0.a && e.w === W0.w && p0 <= e.to && p0 >= e.from - 6); if (e) { cur = e; gh = null; } }
+        if (!cur && !gh && dur > 0.4) cur = near(this.words[this.wordAt[this.seen0[from0] ?? i]]) || null;
+        // الصوت الواحد لا يكون في كلمتين: ما ثبت أنه مد كلمة يبقى لها حتى ينقطع
+        const L = this.lock; if (L && L.a === seg.id) { cur = L.e; gh = null; } else if (cur && (cur.big ? dur > 0.35 : dur > (cur.wq ? 1.7 : 2.5) * this.ref.tabii * this.k)) this.lock = { a: seg.id, e: cur };
+      }
       const next = this.E.find(e => e.big && !e.only && e.from > i + 2 && e !== cur && e !== rule) || null;
-      return { word: W, on, cur, gh, rule, next, dur };
+      const own = seg && this.lock && this.lock.a === seg.id ? this.lock.e : null;
+      return { word: own && on ? this.words.find(w => w.a === own.a && w.w === own.w) : W, on, cur, gh, rule, next, dur };
     }
     /* الحكم النهائي: يعيد { k, items, fit } أو null */
     measure(det) {
@@ -161,8 +191,17 @@
       }
       const p = this.path(), t = this.time; if (!p.length) return null;
       const idx = new Map(); t.forEach((x, i) => { for (let j = 0; j < STEP; j++) idx.set(x + j, i); });
-      const f = det.f, th = this.level(det), got = [];
-      for (const s of det.segments) {
+      const f = det.f, th = this.level(det), got = [], parts = [];
+      for (const s of det.segments) { // تقسيم الصوت الملتصق بين كلمتين عند موضع التغيّر
+        let a = s.start, w = -1; const lo = Math.round(s.start * 100), hiF = Math.round(s.end * 100);
+        for (let x = lo; x < hiF; x += STEP) {
+          const i = idx.get(x); if (i === undefined || p[i] < 0) continue; const c = this.wordAt[p[i]]; if (w < 0) { w = c; continue; } if (c === w) continue;
+          w = c; let n = 0, at = x; for (let y = Math.max(lo + 12, x - 25); y < Math.min(hiF - 12, x + 12); y++) if (f[y] && f[y].nov > n) { n = f[y].nov; at = y; }
+          if (n >= SPLIT && at / 100 - a > 0.15 && s.end - at / 100 > 0.15) { parts.push(Object.assign({}, s, { start: a, end: at / 100, dur: at / 100 - a })); a = at / 100; }
+        }
+        parts.push(Object.assign({}, s, { start: a, dur: s.end - a }));
+      }
+      for (const s of parts) {
         const a = Math.round(s.start * 100) + 2, b = Math.round(s.end * 100) - 4, hits = []; for (let x = a; x < Math.max(b, a + 1); x += 2) { const i = idx.get(x); if (i !== undefined && p[i] >= 0) hits.push(p[i]); }
         if (!hits.length) continue; hits.sort((x, y) => x - y);
         let gap = 0, bg = 0; for (let x = b, e = b + 134; x < e; x++) { if (x >= f.length || f[x].db <= th) bg = Math.max(bg, ++gap); else gap = 0; }
@@ -185,7 +224,7 @@
         const nk = wmedian(items.map(({ g, type }) => [g.s.dur / this.ref[type], COUNT[type] > 2 ? big : 0.3]).concat(this.trust > 2 ? [[this.k0, 2]] : [])); if (Math.abs(nk / k - 1) < 0.005) break; k = Math.min(3, Math.max(0.3, nk));
       }
       const heard = new Set(p.filter(i => i >= 0).map(i => this.wordAt[i]));
-      return { k, heard: [...heard].filter(w => w >= this.first).length / (this.words.length - this.first), fit: this.total / p.length, items: items.sort((a, b) => a.g.s.start - b.g.s.start).map(({ g, e, type }) => ({ id: this.E.indexOf(e), rule: e.rule, ayah: e.a, w: e.w, type, count: COUNT[type], sh: e.sh, start: g.s.start, end: g.s.end, dur: g.s.dur, h: COUNT[type] * g.s.dur / (span(this.ref, type, e.rule) * k) })) };
+      return { k, heard: [...heard].filter(w => w >= this.first).length / (this.words.length - this.first), fit: this.total / p.length, items: items.filter(({ g, type }) => COUNT[type] <= 2 || g.s.dur > 0.6 * this.ref.tabii * k).sort((a, b) => a.g.s.start - b.g.s.start).map(({ g, e, type }) => ({ id: this.E.indexOf(e), rule: e.rule, ayah: e.a, w: e.w, type, count: COUNT[type], sh: e.sh, start: g.s.start, end: g.s.end, dur: g.s.dur, h: COUNT[type] * g.s.dur / (span(this.ref, type, e.rule) * k) })) };
     }
     // رقم المقطع بين كل رجوع وآخر، للتمييز بين المد وإعادته
     turn(i, p) { let n = 0; for (let t = 1; t <= i; t++) if (p[t] < p[t - 1] - 3) n++; return n; }

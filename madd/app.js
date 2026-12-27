@@ -143,7 +143,7 @@
   function follow(r) { // تُستدعى مع كل تحديث للشاشة
     const u = r.u, k = u.k, now = u.now; let here = u.word || { a: r.list[0].a, w: 0 };
     // الحكم: ما يُمد الآن، وإلا فالذي في الكلمة الحالية. وبعد انتهاء المد تبقى نتيجته ما دام القارئ في كلمته
-    const madd = u.cur && u.dur > 0.12 ? (u.cur.big ? u.cur : u.dur > ref.tabii * k * 1.7 ? Object.assign({}, u.cur, { t: u.cur.maybe }) : null) : null;
+    const madd = u.cur && u.dur > 0.12 ? (u.cur.big && !u.cur.only ? u.cur : u.cur.maybe && u.dur > ref.tabii * k * (u.cur.wq ? 1.7 : u.cur.only ? 1.6 : 2.5) ? Object.assign({}, u.cur, { t: u.cur.maybe }) : null) : null;
     const live = madd || (u.gh && u.word ? u.gh : null); if (live) here = { a: live.a, w: live.w }; const same = r.held && r.held.e.a === here.a && r.held.e.w === here.w; let e = null, dur = 0;
     if (live) { const hd = r.held && r.held.e.from === live.from && r.held.e.t === live.t ? r.held.dur : 0; e = live; dur = Math.max(hd, u.dur); r.held = { e, dur, at: now }; }
     else if (same && now - r.held.at < 1.2) { e = r.held.e; dur = r.held.dur; }
