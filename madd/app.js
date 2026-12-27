@@ -15,7 +15,7 @@
   const by = Object.fromEntries(D.ayat.map(x => [x.a, x])), pages = [...new Set(D.ayat.map(x => x.page))];
   let ref = Follow.scale(D.ref, saved.mut);
   // محرك التحليل في مسار مستقل
-  const engine = new Worker('engine.js'); engine.postMessage({ type: 'init', ref: D.ref, lda: D.lda });
+  const engine = new Worker('engine.js'); engine.postMessage({ type: 'init', ref: D.ref, lda: D.lda, pre: D.pre });
   const setup = list => ({ list, others: D.ayat.filter(y => y.page === list[0].page && !list.includes(y) && y.tpl), k: saved.k, warp: saved.warp, mut: saved.mut });
   let page = pages.includes(saved.page) ? saved.page : pages[0], sel = 0, count = 1, result = null, showAll = false;
 
@@ -128,27 +128,30 @@
 
   /* ---------- القراءة والعدّاد الحي ---------- */
   let rec = null;
-  /* الشريط: خانات بعدد حركات المد القادم، تمتلئ على سرعة القارئ، وآخرها موضع الوقوف */
+  /* الشريط السفلي يتبع الكلمة المظللة نفسها: الكلمة، وحكمها هي، وخانات حركاته. ما بعدها في سطر صغير */
   let shown = '';
   function paint(e, dur, k) {
-    const n = e ? Follow.COUNT[e.t] : 0, id = e ? `${e.a}:${e.from}` : '';
-    if (id !== shown) { shown = id; $('beads').innerHTML = e ? Array.from({ length: n }, (_, i) => `<span><small>${i + 1}</small></span>`).join('') : ''; $('beads').className = 'beads n' + n; }
-    if (!e) return;
-    const h = n * dur / (ref[e.t] * k); [...$('beads').children].forEach((b, i) => b.style.setProperty('--f', Math.max(0, Math.min(1, h - i))));
-    $('beads').classList.toggle('full', h >= n * (1 - TOL / 2)); $('beads').classList.toggle('over', h > n * (1 + TOL));
+    const n = e ? Follow.COUNT[e.t] : 0, id = e ? `${e.a}:${e.from}:${e.t}` : '';
+    if (id !== shown) { shown = id; $('beads').innerHTML = Array.from({ length: n || 1 }, (_, i) => `<span><small>${n ? i + 1 : ''}</small></span>`).join(''); $('beads').className = 'beads ' + (n ? e.t === 'ghunnah' ? 'n2' : 'n' + n : 'none'); }
+    if (!e) return 0;
+    const h = n * dur / (Follow.span(ref, e.t, e.rule) * k); [...$('beads').children].forEach((b, i) => b.style.setProperty('--f', Math.max(0, Math.min(1, h - i))));
+    $('beads').classList.toggle('full', h >= n * (1 - TOL / 2)); $('beads').classList.toggle('over', e.t !== 'ghunnah' && h > n * (1 + TOL));
     return h / n;
   }
+  const put = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
+  const wordOf = (a, w) => by[a].text.slice(by[a].w[w][0], by[a].w[w][1]);
   function follow(r) { // تُستدعى مع كل تحديث للشاشة
-    const u = r.u, k = u.k, now = u.now; let e = null, dur = 0;
-    // الشريط للمدود الطويلة وحدها. المد الجاري يبقى ظاهرًا نصف ثانية بعد نهايته، ثم يظهر القادم
-    const real = u.cur && u.cur.big ? u.cur : u.cur && u.dur > ref.tabii * k * 1.7 ? Object.assign({}, u.cur, { t: u.cur.maybe }) : null;
-    if (real && u.dur > 0.12) { e = real; dur = u.dur; r.held = { e, dur, at: now }; } else if (r.held && now - r.held.at < 0.6) { e = r.held.e; dur = r.held.dur; } else e = u.next;
-    const y = e && by[e.a], q = paint(e, dur, k), set = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
-    set('now', e ? y.text.slice(y.w[e.w][0], y.w[e.w][1]) : ''); set('kind', e ? `${NAMES[e.t]} ${Follow.COUNT[e.t]}` : 'ما بقي مد طويل');
-    set('cue', now > 3 && u.top < 0.004 ? 'ما يوصلني صوت' : !e ? '' : !dur ? 'القادم' : q > 1 + TOL ? 'زدت' : q >= 1 - TOL / 2 ? 'قف هنا' : 'مدّ');
-    // الغنة في سطرها، من لحظة حرفها إلى نهايته
-    if (u.gh && u.dur > 0.18) r.gh = { e: u.gh, dur: u.dur, at: now }; const g = r.gh && now - r.gh.at < 0.35 ? r.gh : null;
-    set('gh', g ? `${RULES[g.e.rule][0]}: ${g.dur >= Follow.span(ref, 'ghunnah', g.e.rule) * k * 0.9 ? 'تمّت الغنة' : 'غُنّ'}` : ''); $('ghb').style.setProperty('--f', g ? Math.min(1, g.dur / (Follow.span(ref, 'ghunnah', g.e.rule) * k)) : 0);
+    const u = r.u, k = u.k, now = u.now; let here = u.word || { a: r.list[0].a, w: 0 };
+    // الحكم: ما يُمد الآن، وإلا فالذي في الكلمة الحالية. وبعد انتهاء المد تبقى نتيجته ما دام القارئ في كلمته
+    const madd = u.cur && u.dur > 0.12 ? (u.cur.big ? u.cur : u.dur > ref.tabii * k * 1.7 ? Object.assign({}, u.cur, { t: u.cur.maybe }) : null) : null;
+    const live = madd || (u.gh && u.word ? u.gh : null); if (live) here = { a: live.a, w: live.w }; const same = r.held && r.held.e.a === here.a && r.held.e.w === here.w; let e = null, dur = 0;
+    if (live) { const hd = r.held && r.held.e.from === live.from && r.held.e.t === live.t ? r.held.dur : 0; e = live; dur = Math.max(hd, u.dur); r.held = { e, dur, at: now }; }
+    else if (same && now - r.held.at < 1.2) { e = r.held.e; dur = r.held.dur; }
+    else if (u.word && u.rule && u.rule.t !== 'ghunnah') e = u.rule;
+    const q = paint(e, dur, k), g = e && e.t === 'ghunnah';
+    put('now', wordOf(here.a, here.w)); put('kind', !u.word ? '' : !e ? '' : g ? `${RULES[e.rule][0]}، غنة` : `${NAMES[e.t]} ${Follow.COUNT[e.t]}`);
+    put('cue', now > 3 && u.top < 0.004 ? 'ما يوصلني صوت' : !u.word ? 'ابدأ' : !e || !dur ? '' : g ? (q >= 0.9 ? 'تمّت' : 'غُنّ') : q > 1 + TOL ? 'زدت' : q >= 1 - TOL / 2 ? 'قف هنا' : 'مدّ');
+    put('gh', u.next ? `المد القادم: ${wordOf(u.next.a, u.next.w)}، ${NAMES[u.next.t]} ${Follow.COUNT[u.next.t]}` : '');
     const w = u.word ? nodeOf(u.word.a, u.word.w) : null; if (w !== r.on) { r.on?.classList.remove('on'); w?.classList.add('on'); if (w) { const b = w.getBoundingClientRect(); if (b.top < 60 || b.bottom > innerHeight - $('dock').offsetHeight - 20) w.scrollIntoView({ block: 'center', behavior: 'smooth' }); } r.on = w; }
   }
   async function start() {
@@ -181,7 +184,7 @@
     };
     requestAnimationFrame(loop);
     (document.featurePolicy?.allowsFeature?.('screen-wake-lock') === false ? null : navigator.wakeLock?.request('screen'))?.then(l => { rec === r ? r.lock = l : l.release(); }).catch(() => {});
-    shown = '-'; for (const id of ['now', 'kind', 'cue', 'gh']) $(id).textContent = ''; $('beads').innerHTML = ''; $('ghb').style.setProperty('--f', 0);
+    shown = '-'; for (const id of ['now', 'kind', 'cue', 'gh']) $(id).textContent = ''; $('beads').innerHTML = '<span></span>'; $('beads').className = 'beads none'; put('now', wordOf(list[0].a, 0)); put('cue', 'ابدأ');
     $('idle').hidden = true; $('live').hidden = false; document.body.classList.add('rec-on');
   }
   let waiting = null; // الآيات التي ننتظر حكمها من المحرك

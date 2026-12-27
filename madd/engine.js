@@ -23,7 +23,7 @@ function pcm(raw, quiet) {
     if (steps > 200 || lag > 0.4) { r.best.det.buf = r.tracks[0].det.buf; r.best.det.twins = []; r.tracks = [r.best]; }
   }
   if (quiet) return; const { fo, det } = r.best, u = fo.now(det);
-  postMessage({ type: 'state', word: fo.started ? { a: u.word.a, w: u.word.w } : null, cur: u.cur, next: u.next, gh: u.gh, dur: u.dur, k: fo.k, now: det.time, db: det.f.at(-1)?.db ?? -80, top: r.top, full: r.n > MAX_SEC * 16000 });
+  postMessage({ type: 'state', word: u.on ? { a: u.word.a, w: u.word.w } : null, cur: u.cur, next: u.next, gh: u.gh, rule: u.rule, dur: u.dur, k: fo.k, now: det.time, db: det.f.at(-1)?.db ?? -80, top: r.top, full: r.n > MAX_SEC * 16000 });
 }
 const done = ts => { ts[0].det.finish(); return ts.map(t => { t.fo.update(t.det); return Object.assign(t.fo.measure(t.det) || { fit: 9, items: [], heard: 0 }, { warp: t.warp, det: t.det }); }); };
 function judge(all, tracks, m) {
@@ -37,7 +37,7 @@ function judge(all, tracks, m) {
 }
 onmessage = ({ data: d }) => {
   try {
-    if (d.type === 'init') { base = d; Follow.learn(d.lda); }
+    if (d.type === 'init') { base = d; Follow.learn(d.lda, d.pre); }
     else if (d.type === 'begin') begin(d);
     else if (d.type === 'pcm') { if (r) pcm(d.x); }
     else if (d.type === 'end') { const all = new Float32Array(r.n); let o = 0; for (const x of r.chunks) { all.set(x, o); o += x.length; } const s = r; r = null; judge(all, s.tracks, s.m); }

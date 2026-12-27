@@ -7,7 +7,8 @@
   const G = (typeof process !== 'undefined' && process.env.T ? process.env.T : '5,11,0.9,1.8,4,4').split(',').map(Number);
   const JUMP = G[0], LEAP = G[1], SCALE = G[2], SKIP = [0.12, 0, 0.12, 0.35], GARBAGE = G[3], HOLD = G[4], WAIT = G[5];
   let LDA = null;                                   // إسقاط متعلَّم من عدة قراء (tools/lda.py)
-  const learn = m => { LDA = m; };
+  let PRE = [];                                     // بصمة الاستعاذة والبسملة
+  const learn = (m, pre) => { LDA = m; PRE = pre || []; };
   const COUNT = { tabii: 2, ghunnah: 2, muttasil: 5, munfasil: 4, arid: 4, leen: 4, lazim: 6 };
 
   /* الميزان: زمن كل نوع بالثواني على سرعة الشيخ. كل الأنواع بنسبها المقيسة من تلاوته
@@ -33,19 +34,25 @@
     constructor(ayat, ref, k, voice) {
       this.ayat = ayat; this.ref = ref; this.k0 = k || 1; this.k = this.k0; this.trust = k ? 6 : 2;
       this.E = []; this.words = []; const F = []; let base = 0;
-      ayat.forEach((y, yi) => {
-        const raw = root.atob ? Uint8Array.from(root.atob(y.tpl), c => c.charCodeAt(0)) : Buffer.from(y.tpl, 'base64'), n = raw.length / (C + 1);
+      const read = b64 => {
+        const raw = root.atob ? Uint8Array.from(root.atob(b64), c => c.charCodeAt(0)) : Buffer.from(b64, 'base64'), n = raw.length / (C + 1);
         for (let i = 0; i < n; i++) { const x = new Float32Array(C + 1); for (let q = 0; q < C; q++) x[q] = ((raw[i * (C + 1) + q] << 24) >> 24) * 0.75; x[C] = raw[i * (C + 1) + C] / 200; F.push(x); }
+        return n;
+      };
+      // قبل الآية: استعاذة ثم بسملة، كل منهما «كلمة» واحدة رقم آيتها صفر
+      PRE.forEach((t, i) => { const n = read(t); this.words.push({ a: 0, w: i, s: base, e: base + n }); base += n; }); this.first = this.words.length; const zero = base;
+      ayat.forEach((y, yi) => {
+        const n = read(y.tpl);
         y.wf.forEach((s, w) => this.words.push({ yi, a: y.a, w, s: base + s, e: base + (y.wf[w + 1] ?? n) }));
         y.ev.forEach(e => this.E.push(Object.assign({}, e, { a: y.a, from: base + e.f, to: base + e.f + (e.sh ? e.sh[1] : 0.2) / 0.04, big: !['tabii', 'ghunnah'].includes(e.t) })));
         base += n;
       });
       this.n = base; this.edges = this.words.map(w => w.s); this.wordAt = new Int32Array(base); this.words.forEach((w, i) => this.wordAt.fill(i, w.s, w.e));
-      const [mu, sd] = stats(F); this.T = new Float32Array(base * DIM); const Z = F.map(x => norm(x, mu, sd)); Z.forEach((_, i) => project([Z[i], Z[Math.max(0, i - 1)], Z[Math.max(0, i - 2)], Z[Math.max(0, i - 3)]], this.T, i * DIM));
+      const [mu, sd] = stats(F.slice(zero)); this.T = new Float32Array(base * DIM); const Z = F.map(x => norm(x, mu, sd)); Z.forEach((_, i) => project([Z[i], Z[Math.max(0, i - 1)], Z[Math.max(0, i - 2)], Z[Math.max(0, i - 3)]], this.T, i * DIM));
       // نبدأ ببصمة القارئ المحفوظة من قراءة سابقة، أو بمتوسط الشيخ، ثم نتعلم صوته أثناء القراءة
       const [m0, s0] = voice || [mu, sd]; this.cnt = voice ? 120 : 40; this.sum = m0.map(x => x * this.cnt); this.sq = m0.map((x, q) => (x * x + s0[q] * s0[q]) * this.cnt);
       this.holds = this.E.filter(e => e.sh && e.sh[1] > 0.6).map(e => [Math.min(base - 1, e.from + 2), Math.min(base - 1, Math.round(e.to))]); // المدود والغنن: للقارئ أن يخرج منها متى شاء
-      this.D = new Float32Array(base).fill(1e9); this.G = 0; this.bt = []; this.src = []; this.time = []; this.trail = []; this.nf = 0; this.quiet = 99; this.H = []; this.pos = 0; this.view = -1; this.wait = 0; this.seen0 = []; this.past = null; this.map = []; this.seen = 0;
+      this.D = new Float32Array(base).fill(1e9); this.G = 0; this.bt = []; this.src = []; this.time = []; this.trail = []; this.nf = 0; this.quiet = 99; this.H = []; this.pos = 0; this.view = -1; this.wait = 0; this.seen0 = []; this.past = null; this.sure = 0; this.map = []; this.seen = 0;
     }
     level(det) { const hi = det.peak ?? -30, lo = det.floor ?? -60; return hi - (det.low ?? -60) < 12 ? 0 : Math.min(hi - 20, Math.max(lo + (hi - lo) * 0.35, hi - 32)); }
     // تُستدعى بعد كل دفعة صوت
@@ -73,19 +80,26 @@
         N[i] = c; b[i] = k;
       }
       for (const [p, q] of this.holds) for (let i = Math.max(p, q - 90); i < q - 2; i++) if (D[i] + 0.3 < N[q]) { N[q] = D[i] + 0.3; b[q] = 100 + q - i; }
-      for (const s of this.edges) { // بدايات الكلمات: بداية القراءة، أو رجوع بعد وقفة
-        const g = this.G + (s ? 4 + Math.min(12, 0.02 * s) : 0); if (g < N[s] && (paused || !this.bt.length || s === 0)) { N[s] = g; b[s] = 5; }
-        if (!this.bt.length) continue; const cur = this.wordAt[bs], w = this.wordAt[s], back = paused ? JUMP : LEAP; // يرجع لأي كلمة بعد سكتة، وبتكلفة أعلى دون سكتة
-        const j = bv + (w === cur + 1 ? (paused ? 0 : 1) : w <= cur ? back + 0.1 * (cur - w) : back + 6 + (w - cur)); if (j < N[s]) { N[s] = j; b[s] = 4; }
-      }
+      const cur = this.wordAt[bs], F1 = this.first;
+      this.words.forEach(({ s }, w) => { // بدايات الكلمات
+        // الدخول من الصمت: لأول الآية أو الاستعاذة أو البسملة مجانًا، ولوسط الآية بتكلفة عالية
+        const g = this.G + (w <= F1 ? 0 : 10 + 0.05 * (w - F1)); if (g < N[s] && (w <= F1 || paused)) { N[s] = g; b[s] = 5; }
+        if (!this.bt.length || (w < F1 && cur >= F1)) return;
+        // من كلمة إلى أخرى: التالية، أو رجوع (أسهل بعد سكتة)، أو من الاستعاذة إلى الآية مباشرة
+        const next = w === cur + 1 || (cur < F1 && w === F1), j = bv + (next ? (paused ? 0 : 1) : w <= cur ? (paused ? JUMP : LEAP) + 0.1 * (cur - w) : JUMP + 6 + 2 * (w - cur));
+        if (j < N[s]) { N[s] = j; b[s] = 4; }
+      });
       for (let i = 0; i < n; i++) {
         if (N[i] > 1e8) continue; let d = 0; const o = i * DIM; for (let q = 0; q < DIM; q++) { const y = u[q] - T[o + q]; d += y * y; }
         N[i] += Math.min(3, SCALE * Math.sqrt(d / DIM)); if (N[i] < best) { best = N[i]; at = i; }
       }
       this.G += GARBAGE; for (let i = 0; i < n; i++) N[i] -= best; this.G -= best; this.total = (this.total || 0) + best;
       this.D = N; this.D2 = D; this.bt.push(b); this.src.push(bs); this.time.push(nf); this.trail.push(at); this.pos = at; this.started = this.G > 0;
+      // لا نعلن بداية الآية حتى تثبت 7 خطوات متتالية وتبتعد عنها الاستعاذة والبسملة
+      const z0 = this.words[this.first].s; let pb = 1e9; for (let i = 0; i < z0; i++) if (N[i] < pb) pb = N[i];
+      if (at < z0) this.sure = 0; else if (this.sure < 7) this.sure = this.G > 0 && pb > 2 ? this.sure + 1 : 0;
       // موضع العرض: يمشي مع أقرب موضع للكلمة الحالية وما يليها، ولا يقفز بعيدًا إلا إذا ثبت التغيّر عدة خطوات
-      if (this.view < 0) { this.view = at; this.seen0.push(at); return; }
+      if (this.view < 0 || this.sure === 0) { this.view = at; this.seen0.push(at); return; }
       const w = this.wordAt[this.view], a = this.words[w].s, z = this.words[Math.min(this.words.length - 1, w + 1)].e; let lv = 1e9, li = this.view;
       for (let i = a; i < z; i++) if (N[i] < lv) { lv = N[i]; li = i; }
       if (lv <= HOLD) { this.view = li; this.wait = 0; } else if (++this.wait >= WAIT) { this.view = at; this.wait = 0; }
@@ -99,7 +113,7 @@
     }
     // المد الأقرب لموضع معين. long: الصوت أطول من الطبيعي
     pick(i, dur, slack = 9, live) {
-      let r = null, best = slack; const long = dur > this.ref.tabii * this.k * 1.7, W = this.words[this.wordAt[i]];
+      if (i < this.words[this.first].s) return null; let r = null, best = slack; const long = dur > this.ref.tabii * this.k * 1.7, W = this.words[this.wordAt[i]];
       for (const e of this.E) {
         if (e.from - i > 40) break;
         let c = i < e.from ? e.from - i : i > e.to ? i - e.to : 0; if (!(W.a === e.a && W.w === e.w)) c += live ? 1 : 3;
@@ -131,8 +145,14 @@
         if (e && e.t === 'ghunnah') { if (!e.sh) { if (e.x && dur > 0.25 && Math.abs(i - e.from) <= 3 && Math.abs(from - e.from) <= 3) gh = e; } else if (i >= e.from && from >= e.from - 3 && from <= e.from + 8) gh = e; }
         else if (e && !e.only && (e.big || e.maybe) && i >= e.from - 2) { const g = e.maybe && this.after(e, seg.a * 0.01); if (g) gh = g; else cur = e; }
       }
-      const next = this.E.find(e => e.big && !e.only && e.from >= i - 2 && e !== cur) || null;
-      return { word: this.words[this.wordAt[i]], cur, gh, next, dur };
+      const W = this.words[this.wordAt[i]], on = this.started && W.a > 0 && this.sure >= 7;
+      // الحكم الذي في الكلمة الحالية: المد من أول كلمته، والغنة لا تظهر إلا عند حرفها
+      const rule = on ? this.E.find(e => e.a === W.a && e.w === W.w && !e.only && (e.t === 'ghunnah' ? i >= e.from - 1 && i <= Math.max(e.to, e.from + 2) + 1 : e.big && i <= e.to + 2)) || null : null;
+      if (!cur && !gh && rule && rule.t === 'ghunnah') gh = rule;
+      // موضع وقف عادةً («معدوداتٍ ۚ فمن»): لا تُحسب غنة الوصل إلا بعد أن ينتهي مد الكلمة، وإلا فالصوت هو المد العارض
+      if (gh && !gh.sh && gh.x === 1) { const m = this.E.find(e => e.a === gh.a && e.w === gh.w && e.maybe && e.from < gh.from); if (m && !(seg && this.after(m, seg.a * 0.01))) { if (!cur && seg) cur = m; gh = null; } else if (dur < 0.4) gh = null; }
+      const next = this.E.find(e => e.big && !e.only && e.from > i + 2 && e !== cur && e !== rule) || null;
+      return { word: W, on, cur, gh, rule, next, dur };
     }
     /* الحكم النهائي: يعيد { k, items, fit } أو null */
     measure(det) {
@@ -165,7 +185,7 @@
         const nk = wmedian(items.map(({ g, type }) => [g.s.dur / this.ref[type], COUNT[type] > 2 ? big : 0.3]).concat(this.trust > 2 ? [[this.k0, 2]] : [])); if (Math.abs(nk / k - 1) < 0.005) break; k = Math.min(3, Math.max(0.3, nk));
       }
       const heard = new Set(p.filter(i => i >= 0).map(i => this.wordAt[i]));
-      return { k, heard: heard.size / this.words.length, fit: this.total / p.length, items: items.sort((a, b) => a.g.s.start - b.g.s.start).map(({ g, e, type }) => ({ id: this.E.indexOf(e), rule: e.rule, ayah: e.a, w: e.w, type, count: COUNT[type], sh: e.sh, start: g.s.start, end: g.s.end, dur: g.s.dur, h: COUNT[type] * g.s.dur / (span(this.ref, type, e.rule) * k) })) };
+      return { k, heard: [...heard].filter(w => w >= this.first).length / (this.words.length - this.first), fit: this.total / p.length, items: items.sort((a, b) => a.g.s.start - b.g.s.start).map(({ g, e, type }) => ({ id: this.E.indexOf(e), rule: e.rule, ayah: e.a, w: e.w, type, count: COUNT[type], sh: e.sh, start: g.s.start, end: g.s.end, dur: g.s.dur, h: COUNT[type] * g.s.dur / (span(this.ref, type, e.rule) * k) })) };
     }
     // رقم المقطع بين كل رجوع وآخر، للتمييز بين المد وإعادته
     turn(i, p) { let n = 0; for (let t = 1; t <= i; t++) if (p[t] < p[t - 1] - 3) n++; return n; }

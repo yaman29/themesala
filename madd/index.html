@@ -77,7 +77,7 @@ h2{font-size:21px;line-height:1.35;font-weight:600;margin:0 0 4px;text-wrap:bala
 .beads span:last-child{box-shadow:inset 6px 0 #ffd24d}
 .beads.n4{--b:#ff9db3}.beads.n5{--b:#ffb070}.beads.n6{--b:#cbb4ff}.beads.n2{--b:#8fe0e4}.beads.full{--b:#ffd24d}.beads.over{--b:#ff5a4d}
 .beads small{position:relative;display:grid;place-items:center;height:100%;font-size:17px;font-weight:600;color:#fff;text-shadow:0 0 5px #0009}
-#ghb{grid-column:1/-1;height:30px;border-radius:9px;position:relative;overflow:hidden;font-size:15px;line-height:30px;text-align:center}#ghb::before{content:"";position:absolute;inset:0;background:#2b8f96;transform-origin:right;transform:scaleX(var(--f,0))}#ghb span{position:relative}
+#ghb{grid-column:1/-1;height:26px;line-height:26px;font-size:13px;opacity:.75;white-space:nowrap;overflow:hidden}#ghb #gh{font-family:Readex,sans-serif}.beads.none{opacity:.45}
 #live .stop{width:88px;height:46px;border-radius:14px;background:#fff;color:#b4123c;font-weight:600}
 #lv{grid-column:1/-1;height:4px;border-radius:2px;background:#ffffff1f;overflow:hidden}#lv i{display:block;height:100%;background:#fff;width:0}
 footer{max-width:1240px;margin:auto;padding:18px 16px 160px;font-size:14px;color:#d3e6e6}footer a{color:inherit}
@@ -124,8 +124,8 @@ footer{max-width:1240px;margin:auto;padding:18px 16px 160px;font-size:14px;color
   <div id="live" hidden>
     <div class="up"><span id="now"></span><span id="kind"></span><span id="cue"></span></div>
     <button class="stop" id="stop">انتهيت</button>
+    <div class="beads" id="beads" role="img" aria-label="شريط حركات الحكم الحالي"></div>
     <div id="ghb"><span id="gh"></span></div>
-    <div class="beads" id="beads" role="img" aria-label="شريط حركات المد"></div>
     <div id="lv"><i></i></div>
   </div>
 </div>
