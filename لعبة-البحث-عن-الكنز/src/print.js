@@ -8,7 +8,7 @@ function rng(seed) { return () => ((seed = (seed * 1103515245 + 12345) % 2147483
 function shuffle(a, seed) { const r = rng(seed); a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const mapFor = i => { const s = shuffle(SYM, 77 + i * 991); return Object.fromEntries(ABC.map((c, k) => [c, s[k]])); };
 
-const head = (t, n, title) => `<header><div class="tag"><b>${t.shape}</b>${t.name}</div><h1>${title}</h1><div class="num">ورقة ${n}</div></header>`;
+const head = (t, n, title) => `<header><div class="num" style="visibility:hidden">ورقة ${n}</div><h1>${title}</h1><div class="num">ورقة ${n}</div></header>`;
 const page = (t, body, cls = '') => `<section class="page ${cls}" style="--c:${t.color}">${body}</section>`;
 const boxes = n => `<div class="boxes">${'<i></i>'.repeat(n)}</div>`;
 
@@ -96,31 +96,32 @@ const p4 = t => page(t, head(t, 4, t.case) + `
   <p class="lead"><b>وأخيرًا لقينا مين حيساعدنا!</b> واحد من أصحابنا عنده الحل. وصفوه لنا بثلاث جمل، بس مكتوبة <b>بالمقلوب</b>. اقرأوها بالمراية، ودوّروا عليه. <b>الرقم اللي على قميصه هو رقمكم السري.</b></p>
   <div class="mirror">${t.clues.map(c => `<p>${c}</p>`).join('')}</div>
   <div class="sus">${FRIENDS.map(s => `<figure>${person(s)}<figcaption>${s.name}</figcaption></figure>`).join('')}</div>
-  <div class="pass"><h2>رقم صاحبنا</h2>${boxes(1)}<p>هذي آخر خطوة! افتحوا «الصندوق الأخير» في الشاشة، واكتبوه عند اسم فريقكم.</p></div>`, 'p4');
+  <div class="pass"><h2>رقم صاحبنا</h2>${boxes(1)}<p>هذي آخر خطوة! افتحوا «الصندوق الأخير» في الشاشة، واكتبوه عند جولتكم.</p></div>`, 'p4');
 
 const guide = `<section class="page g"><h1>لعبة البحث عن الكنز: دليل الأستاذ</h1><p class="sub">13 طالب تقريبًا، 3 أفرقة (4 و4 و5)، 20 إلى 25 دقيقة. لا توزع هذا الملف على الطلاب.</p>
 <h2>قبل اللعب</h2><ol>
 <li>اطبع ملف أوراق الطلاب على ورق A4 عادي، <b>على وجه واحد</b> وبالحجم الكامل 100%. الأفضل نسختين من الأوراق 1 و2 و4 لكل فريق، عشان كلهم يشاركون.</li>
 <li>من ورقة 3: افصل النصف السفلي، وقص البطاقة، وبعدين قص المربعات المكتوب عليها «قص».</li>
 <li>جهّز مراية وحدة على الأقل. إذا ما فيه، افتح الكاميرا الأمامية في الجوال وحط الورقة قدامها، أو اقلب الورقة على ظهرها قدام ضوء قوي.</li>
-<li>افتح الداشبورد على كل جهاز، وتأكد إن مكتوب فوق <b>«متزامن مع كل الأجهزة»</b>. من الإعدادات (الرمز <b>1234</b>) تقدر تغيّر أسماء الأفرقة ومدة اللعبة.</li>
+<li>افتح الداشبورد على كل جهاز، وتأكد إن مكتوب فوق <b>«متزامن مع كل الأجهزة»</b>. من الإعدادات (الرمز <b>1234</b>) تقدر تغيّر أسماء الجولات ومدة اللعبة.</li>
+<li><b>الورق ما عليه اسم الجولة</b>، عشان الطلاب يشغلون مخهم ويربطون لون الورقة بلون الجوال في الشاشة. لا تقول لهم. لو طبعت أبيض وأسود: أول 4 ورقات في الملف للجولة الأولى، ثم 4 للثانية، ثم 4 للثالثة.</li>
 <li>جهّز أقلام لكل فريق.</li></ol>
 <h2>وقت اللعب</h2><table><tr><th>الخطوة</th><th>إيش يسوون</th><th>إيش يكتبون في الشاشة</th><th>إيش يستلمون بعدها</th><th>الوقت</th></tr>
 <tr><td>البداية</td><td>وزع ورقة 1 على كل فريق، وشغّل الوقت</td><td>–</td><td>–</td><td>1 د</td></tr>
 <tr><td>1. الجوال</td><td>كل رقمين (الزر وكم ضغطة) يعطون حرف</td><td>الكلمة</td><td>${ITEMS[0]}</td><td>3 د</td></tr>
 <tr><td>2. الرموز</td><td>يفكون الرموز ويحلون الفزورة</td><td>جواب الفزورة</td><td>${ITEMS[1]}، ومعها البطاقة المقصوصة</td><td>4 د</td></tr>
 <tr><td>3. البطاقة</td><td>يلفونها 4 مرات</td><td>الكلمة الأخيرة</td><td>${ITEMS[2]}</td><td>3 د</td></tr>
-<tr><td>4. صاحبنا</td><td>يقرأون الوصف بالمراية ويلقون صاحبهم</td><td>رقم قميصه في «الصندوق الأخير»، عند اسم فريقهم</td><td>–</td><td>4 د</td></tr>
-<tr><td>النهاية</td><td>كل فريق رقمه صح يتلوّن مربعه بلون فريقه. لما تصح الأرقام الثلاثة ينفتح الصندوق</td><td>–</td><td>شاشة «كفو! وصلتوا للكنز»</td><td>2 د</td></tr></table>
+<tr><td>4. صاحبنا</td><td>يقرأون الوصف بالمراية ويلقون صاحبهم</td><td>رقم قميصه في «الصندوق الأخير»، عند جولتهم</td><td>–</td><td>4 د</td></tr>
+<tr><td>النهاية</td><td>كل رقم صح يتلوّن مربعه بلون الجولة. لما تصح الأرقام الثلاثة ينفتح الصندوق</td><td>–</td><td>شاشة «كفو! وصلتوا للكنز»</td><td>2 د</td></tr></table>
 <p>الأوقات تقديرية. إذا علّق فريق، فيه زر تلميح لكل لغز في الشاشة، وتقدر تقدّم الفريق مرحلة من الإعدادات. بعد المحاولة الغلط في لغز «صاحبنا» ينتظر الفريق 15 ثانية، عشان يفكرون وما يخمنون.</p><h2>المبدأ</h2><p>طلب المساعدة مو عيب، والصديق الحقيقي يساعد غيره. بعد اللعب اسألهم: مين ساعدك اليوم؟ وكيف تقدر تساعد صاحبك؟</p></section>
 <section class="page g sol"><h1>الحلول</h1>
-<table><tr><th></th>${TEAMS.map(t => `<th style="color:${t.color}">${t.shape} ${t.name}</th>`).join('')}</tr>
+<table><tr><th></th>${TEAMS.map(t => `<th style="color:${t.color}">${t.name} (${t.tint})</th>`).join('')}</tr>
 <tr><td>1. الجوال</td>${TEAMS.map(t => `<td>${t.questions.map(q => `<nobr>${KEYPAD[q[1]][q[2] - 1]}: الزر ${q[1]}، ${q[2]}</nobr>`).join('<br>')}<br><b>${t.word}</b></td>`).join('')}</tr>
 <tr><td>2. الفزورة</td>${TEAMS.map(t => `<td>${t.riddle}<br><b>${t.answer}</b></td>`).join('')}</tr>
 <tr><td>3. البطاقة</td>${TEAMS.map(t => `<td>${t.grille.slice(0, 3).join(' ')}<br><b>${t.grille[3]}</b></td>`).join('')}</tr>
 <tr><td>4. وصف صاحبنا</td>${TEAMS.map(t => `<td>${t.clues.map(c => '• ' + c).join('<br>')}<br><b>${FRIENDS.find(s => s.n === t.friend).name}، رقم ${t.friend}</b></td>`).join('')}</tr>
 <tr><td>التلميحات</td>${TEAMS.map(t => `<td>1: ${t.hints[0].split('والكلمة: ').pop()}<br>2: ${t.hints[1]}</td>`).join('')}</tr></table>
-<div class="fin"><h2>الصندوق الأخير</h2><table><tr>${TEAMS.map(t => `<td>${t.name}<br><b class="d">${t.friend}</b></td>`).join('')}</tr></table>
+<div class="fin"><h2>الصندوق الأخير</h2><table><tr>${TEAMS.map(t => `<td>${t.name} (${t.tint})<br><b class="d">${t.friend}</b></td>`).join('')}</tr></table>
 <p>لما تصح الأرقام الثلاثة تطلع: «كفو! وصلتوا للكنز».</p></div>
 <h2>الأصدقاء</h2><table class="s"><tr><th>الرقم</th><th>الاسم</th><th>نظارة</th><th>قبعة</th><th>شنطة</th></tr>${FRIENDS.map(s => `<tr><td>${s.n}</td><td>${s.name}</td>${[s.glasses, s.hat, s.bag].map(x => `<td>${x ? '✓' : '–'}</td>`).join('')}</tr>`).join('')}</table></section>`;
 
@@ -135,20 +136,21 @@ const flow = `<section class="page g flow"><h1>لعبة البحث عن الكن
 <div><h2>قبل البداية بـ10 دقائق</h2><ol>
 <li>افتح رابط اللعبة على كل جهاز، وتأكد إن مكتوب فوق: <b>«متزامن مع كل الأجهزة»</b>.</li>
 <li>من الإعدادات (الرمز 1234) اضغط <b>«ابدأ لعبة جديدة»</b> مرتين.</li>
-<li>قسّم الطلاب 3 أفرقة، وعط كل فريق <b>ورقة 1</b> بلونه.</li>
+<li>قسّم الطلاب 3 أفرقة، وعط كل فريق <b>ورقة 1</b> من لون واحد. <b>لا تقول لهم أي جولة هي</b>، يكتشفونها من اللون.</li>
 <li>اضغط <b>«ابدأ الوقت»</b>.</li></ol></div></div>
 <h2>وقت اللعب</h2>
 <table><tr><th>السؤال</th><th>إيش يسوي الفريق</th><th>إيش يكتب في الشاشة</th><th>إيش تعطيه أنت</th></tr>
 <tr><td><b>1. الجوال</b></td><td>جواب كل سؤال هو الزر، ومعه كم ضغطة، ويطلع حرف</td><td>كلمة السر</td><td>ورقة 2</td></tr>
 <tr><td><b>2. الرموز</b></td><td>يفك الرموز، وتطلع فزورة ويحلها</td><td>جواب الفزورة</td><td>ورقة 3 مع البطاقة</td></tr>
 <tr><td><b>3. البطاقة</b></td><td>يلف البطاقة 4 مرات ويقرأ الحروف</td><td>آخر كلمة تطلع</td><td>ورقة 4</td></tr>
-<tr><td><b>4. صاحبنا</b></td><td>يقرأ الوصف بالمراية ويلقى الصديق</td><td>رقم القميص، في <b>«الصندوق الأخير»</b> عند اسم فريقه</td><td>–</td></tr></table>
+<tr><td><b>4. صاحبنا</b></td><td>يقرأ الوصف بالمراية ويلقى الصديق</td><td>رقم القميص، في <b>«الصندوق الأخير»</b> عند جولته</td><td>–</td></tr></table>
 <p><b>القاعدة:</b> لا تعطي الفريق الورقة اللي بعدها إلا لما تشوف في شاشته «أحسنتم! خذوا السؤال ... من الأستاذ».</p>
-<p><b>النهاية:</b> لما تصح أرقام الأفرقة الثلاثة تطلع عند الكل «كفو! وصلتوا للكنز».</p>
-<h2>الحلول</h2><table><tr><th></th>${TEAMS.map(t => `<th style="color:${t.color}">${t.shape} ${t.name}</th>`).join('')}</tr>
+<p><b>النهاية:</b> لما تصح أرقام الجولات الثلاث تطلع عند الكل «كفو! وصلتوا للكنز».</p>
+<h2>الحلول</h2><table><tr><th></th>${TEAMS.map(t => `<th style="color:${t.color}">${t.name} (${t.tint})</th>`).join('')}</tr>
 ${row('1. الجوال', t => t.word)}${row('2. الفزورة', t => t.answer)}${row('3. البطاقة', t => t.grille[3])}${row('4. صاحبنا', t => `${t.friend} (${FRIENDS.find(f => f.n === t.friend).name})`)}</table>
 <h2>لو صار شي</h2><ul>
 <li><b>فريق علّق:</b> يضغط «تلميح». وإذا طوّل، قدّمه مرحلة من الإعدادات وعطه الورقة اللي بعدها.</li>
+<li><b>الجواب صح والشاشة ما قبلته:</b> غالبًا فاتحين جولة غير لون ورقتهم. قل لهم «ركزوا في الألوان» بس.</li>
 <li><b>كتبوا غلط:</b> ينتظرون 5 ثواني، وفي رقم صاحبنا 15 ثانية. المسافات والهمزات ما تأثر.</li>
 <li><b>ما فيه مراية:</b> افتح الكاميرا الأمامية في الجوال، وحط الورقة قدامها.</li>
 <li><b>جهاز مكتوب عليه «غير متزامن»:</b> تأكد من النت وحدّث الصفحة، أو كملوا على جهاز ثاني.</li>
@@ -158,7 +160,7 @@ const CSS = `*{box-sizing:border-box;margin:0}body{font:500 13pt/1.45 Baloo,"Dej
 @page{size:A4;margin:0}.page{width:210mm;height:297mm;padding:11mm 13mm;break-after:page;overflow:hidden;position:relative;display:flex;flex-direction:column;gap:5mm}
 h1,h2{font-family:Lalezar;font-weight:400;line-height:1.1}
 header{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6mm;background:var(--c);color:#fff;margin:-11mm -13mm 0;padding:8mm 13mm 6mm}
-header h1{font-size:30pt;text-align:center}.tag{font-weight:700}.tag b{font-family:"DejaVu Sans";margin-inline-end:2mm}.num{border:2px solid #fff;border-radius:99px;padding:0 4mm;font-weight:700}
+header h1{font-size:30pt;text-align:center}.num{border:2px solid #fff;border-radius:99px;padding:0 4mm;font-weight:700}
 .lead{font-size:14.5pt}
 .boxes{display:flex;gap:2mm;justify-content:center}.boxes i{width:14mm;height:14mm;border:2px solid #161616;border-radius:2.5mm;background:#fff}
 .pass{margin-top:auto;border:3px solid var(--c);border-radius:6mm;padding:4mm 6mm;text-align:center;display:grid;gap:2.5mm;justify-items:center}.pass h2{font-size:19pt}

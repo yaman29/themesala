@@ -25,6 +25,6 @@ const W = [['مفتاح', 'مشط', 'فريق'], ['صندوق', 'الحفره', 
 for (let k = 0; k < 3; k++) { await Promise.all([x, y, z].map((p, i) => ans(p, i, W[i][k]))); if (k === 1 && srv) { down = true; await has(x, 'النت ضعيف'); cache = null; setTimeout(() => down = false, 1200); } }
 for (const p of [x, y, z]) { await p.click('#back'); await p.click('#final'); } for (const p of [x, y, z]) await p.waitForFunction(() => document.querySelectorAll('.slot .ans').length === 3, null, { timeout: 9000 });
 await num(x, 0, '9'); await has(y, 'جرّبوا بعد 1'); const w = +(await y.innerText('#m0')).match(/\d+/)[0]; assert(w >= 10 && w <= 15, 'الانتظار ' + w);
-await num(y, 1, '3'); await num(z, 2, '4'); await has(x, 'صح! صاحبكم ماجد'); await x.reload(); await has(x, '2 من 3'); await x.click('#final'); await x.waitForFunction(() => !document.querySelector('#b0').disabled, null, { timeout: 17000 }); await num(x, 0, '6');
+await num(y, 1, '3'); await num(z, 2, '4'); await has(x, 'صح! صاحبكم ماجد'); await x.reload(); await has(x, 'خلصت 2 من 3'); await x.click('#final'); await x.waitForFunction(() => !document.querySelector('#b0').disabled, null, { timeout: 17000 }); await num(x, 0, '6');
 for (const p of [x, y, z]) await has(p, 'كفو! وصلتوا للكنز'); await reset(z); for (const p of [x, y, z]) await has(p, 'مقفل، ينفتح');
 const n = await dev(); await has(n, 'مقفل، ينفتح'); assert.deepEqual(er, []); console.log('الموقع المستقل سليم'); await b.close(); srv && srv.close(); process.exit(0);

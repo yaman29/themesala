@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <title>لعبة البحث عن الكنز</title>
-<meta name="claude:search" content="شاشة لعبة بحث عن الكنز بالعربي لثلاثة أفرقة. يختار الفريق جواله ويكتب كلمة السر، فتقول له الشاشة ياخذ السؤال التالي من الأستاذ. في النهاية يكتب كل فريق رقمه في الصندوق الأخير وينفتح الكنز. فيها مؤقت وتلميحات، والتقدم متزامن بين الأجهزة. Treasure hunt, escape room classroom game dashboard with timer.">
+<meta name="claude:search" content="شاشة لعبة بحث عن الكنز بالعربي من ثلاث جولات. يختار اللاعبون جوال الجولة ويكتبون كلمة السر، فتقول لهم الشاشة ياخذون السؤال التالي من الأستاذ. في النهاية يكتبون رقم كل جولة في الصندوق الأخير وينفتح الكنز. فيها مؤقت وتلميحات، والتقدم متزامن بين الأجهزة. Treasure hunt, escape room classroom game dashboard with timer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 /*FONTS*/
@@ -99,10 +99,11 @@ let skew = 0; const now = () => Date.now() + skew; // وقت الخادم، عش
 let mode = 'wait', why = '', db = null, last = {}, pend = {}, busy = {}, late = 0, cached = false, cfgTimer = 0, drawn = '', seen = {};
 const int = (x, a, b, d) => Number.isFinite(x) ? Math.min(b, Math.max(a, Math.round(x))) : d;
 const txt = (x, d) => typeof x === 'string' && x.trim() ? x.slice(0, 24) : d;
+const OLD = ['الفريق الأحمر', 'الفريق الأزرق', 'الفريق الأخضر']; // أسماء النسخة السابقة
 function cleanCfg(c) {
   const f = fresh().cfg;
   return { mins: int(c.mins, 1, 120, f.mins), wait: int(c.wait, 0, 60, f.wait), waitFriend: int(c.waitFriend, 15, 120, f.waitFriend), hints: c.hints !== false, sound: c.sound !== false, pin: txt(c.pin, f.pin),
-    names: f.names.map((n, i) => txt(c.names && c.names[i], n))  };
+    names: f.names.map((n, i) => { const x = txt(c.names && c.names[i], n); return OLD.includes(x) ? n : x; })  };
 }
 const runData = () => { const g = S.game; return { id: g.id, used: Math.round(g.used), startedAt: g.startedAt }; };
 
@@ -274,22 +275,22 @@ const V = {
   home() {
     const done = S.game.step.filter(x => x >= N).length, open = S.game.step.some(x => x >= N - 1);
     return top(`<button class="btn" id="play" ${won() ? 'disabled' : ''}>${running() ? 'إيقاف مؤقت' : used() ? 'كمّل' : 'ابدأ الوقت'}</button><button class="btn line" id="set">الإعدادات</button>`) +
-    `<div class="phones">${TEAMS.map((t, i) => { const k = S.game.step[i]; return `<button class="phone" data-team="${i}" style="--c:${t.color}"><span class="ear"></span><span class="lcd"><h2>${esc(S.cfg.names[i])}</h2><span class="dots" aria-label="${k} من 4">${[0, 1, 2, 3].map(x => `<i class="${x < k ? 'on' : ''}"></i>`).join('')}</span><span>${k >= N ? 'خلصتوا! شجعوا الباقين' : 'التحدي ' + (k + 1) + ': ' + TITLES[k]}</span></span><span class="keys" aria-hidden="true">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<i>${n}</i>`).join('')}</span></button>`; }).join('')}</div>
-    <button class="last ${open ? 'open' : ''}" id="final" ${open ? '' : 'disabled'}>${chest}<span><h2>الصندوق الأخير</h2><p>${won() ? 'انفتح! كفو عليكم' : open ? `كل فريق يكتب رقم صاحبه هنا. ${done} من 3 أفرقة خلصوا` : 'مقفل، ينفتح لما توصلون للتحدي الرابع'}</p></span></button>`;
+    `<div class="phones">${TEAMS.map((t, i) => { const k = S.game.step[i]; return `<button class="phone" data-team="${i}" style="--c:${t.color}"><span class="ear"></span><span class="lcd"><h2>${esc(S.cfg.names[i])}</h2><span class="dots" aria-label="${k} من 4">${[0, 1, 2, 3].map(x => `<i class="${x < k ? 'on' : ''}"></i>`).join('')}</span><span>${k >= N ? 'خلصت هذي الجولة!' : 'التحدي ' + (k + 1) + ': ' + TITLES[k]}</span></span><span class="keys" aria-hidden="true">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<i>${n}</i>`).join('')}</span></button>`; }).join('')}</div>
+    <button class="last ${open ? 'open' : ''}" id="final" ${open ? '' : 'disabled'}>${chest}<span><h2>الصندوق الأخير</h2><p>${won() ? 'انفتح! كفو عليكم' : open ? `لكل جولة رقم، اكتبوه هنا. خلصت ${done} من 3 جولات` : 'مقفل، ينفتح لما توصلون للتحدي الرابع'}</p></span></button>`;
   },
   team({ i, ok, hint }) {
     const t = TEAMS[i], k = S.game.step[i], all = k >= N;
     const wrap = (inner, soft) => top() + `<div class="stage"><div class="phone big" style="--c:${t.color}"><span class="ear"></span><div class="lcd" id="lcd">${inner}</div><div class="soft">${soft}</div></div></div>`;
-    const back = '<button id="back" type="button">رجوع للأفرقة</button>';
-    if (all) return wrap(`<h2>خلصتوا كل التحديات!</h2><p>لقيتوا صاحبكم ${pal(t)}. شجعوا باقي الأفرقة لين ينفتح الصندوق!</p>`, back);
+    const back = '<button id="back" type="button">رجوع للجولات</button>';
+    if (all) return wrap(`<h2>خلصت هذي الجولة!</h2><p>لقيتوا صاحبكم ${pal(t)}. باقي تكمل كل الجولات وينفتح الصندوق!</p>`, back);
     if (ok) return wrap(`<h2>أحسنتم!</h2><div class="who">خذوا السؤال ${NTH[k]} من الأستاذ</div><div class="item">${ITEMS[k - 1]}</div>`, back);
     if (k === N - 1) return wrap(`<h2>${esc(S.cfg.names[i])}</h2><p>${ASK[k]}</p><div class="msg" id="msg" role="status">${hint ? 'تلميح: ' + esc(t.hints[k]) : `ما أخذتوا السؤال ${NTH[k]}؟ خذوه من الأستاذ`}</div>`, '<button class="go" id="final" type="button">الصندوق الأخير</button>' + (S.cfg.hints ? '<button id="hint" type="button">تلميح</button>' : '') + back);
     return wrap(`<h2>${esc(S.cfg.names[i])}</h2><p>${ASK[k]}</p><form id="f" style="display:contents"><input class="ans" id="ans" aria-label="الجواب" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="40"></form><div class="msg" id="msg" role="status">${hint ? 'تلميح: ' + esc(t.hints[k]) : k ? `ما أخذتوا السؤال ${NTH[k]}؟ خذوه من الأستاذ` : ''}</div>`,
       `<button class="go" id="try" type="submit" form="f">جرّبوا</button>${S.cfg.hints ? '<button id="hint" type="button">تلميح</button>' : ''}${back}`);
   },
   final() {
-    return top() + `<div class="stage"><div class="phone big" style="--c:#96501f"><div class="lcd" id="lcd"><h2>الصندوق الأخير</h2><p>كل فريق يكتب رقم صاحبه. لما تصح الأرقام الثلاثة ينفتح الكنز!</p><div class="slots">${TEAMS.map((t, i) => { const k = S.game.step[i];
-      return `<form class="slot ${k >= N ? 'yes' : ''}" data-slot="${i}" style="--c:${t.color}"><h3>${esc(S.cfg.names[i])}</h3>${k >= N ? `<b class="num">${t.friend}</b><p>صح! صاحبكم ${pal(t)}</p>` : k === N - 1 ? `<input class="ans" id="d${i}" aria-label="رقم ${esc(S.cfg.names[i])}" inputmode="numeric" maxlength="20" autocomplete="off"><div class="msg" id="m${i}" role="status"></div><button class="btn" id="b${i}">تأكيد</button>` : `<b class="num">?</b><p>باقي لهم ${N - 1 - k} قبل الرقم</p>`}</form>`; }).join('')}</div></div><div class="soft"><button id="back" type="button">رجوع للأفرقة</button></div></div></div>`;
+    return top() + `<div class="stage"><div class="phone big" style="--c:#96501f"><div class="lcd" id="lcd"><h2>الصندوق الأخير</h2><p>اكتبوا رقم صاحبنا في كل جولة. لما تصح الأرقام الثلاثة ينفتح الكنز!</p><div class="slots">${TEAMS.map((t, i) => { const k = S.game.step[i];
+      return `<form class="slot ${k >= N ? 'yes' : ''}" data-slot="${i}" style="--c:${t.color}"><h3>${esc(S.cfg.names[i])}</h3>${k >= N ? `<b class="num">${t.friend}</b><p>صح! صاحبكم ${pal(t)}</p>` : k === N - 1 ? `<input class="ans" id="d${i}" aria-label="رقم ${esc(S.cfg.names[i])}" inputmode="numeric" maxlength="20" autocomplete="off"><div class="msg" id="m${i}" role="status"></div><button class="btn" id="b${i}">تأكيد</button>` : `<b class="num">?</b><p>باقي ${N - 1 - k} قبل الرقم</p>`}</form>`; }).join('')}</div></div><div class="soft"><button id="back" type="button">رجوع للجولات</button></div></div></div>`;
   },
   win() {
     return `<div class="win opened">${chest}<h2>كفو! وصلتوا للكنز</h2><p>وصلتوا في ${fmt(used())} دقيقة</p><button class="btn" id="back">الشاشة الرئيسية</button></div>` + Array.from({ length: 40 }, (_, i) => `<span class="bit" style="left:${(i * 37) % 100}%;background:${['#c92f27', '#1c58b8', '#11713f', '#ffb81c'][i % 4]};animation-delay:${-(i * .37) % 4}s"></span>`).join('');
@@ -300,7 +301,7 @@ const V = {
   settings() {
     const c = S.cfg;
     return top('<button class="btn" id="back">تم</button>') + `<div class="set"><div class="cols">
-    <section><h3>الأفرقة</h3>${TEAMS.map((t, i) => `<div class="row"><label for="n${i}">${t.shape} الورق ${t.name.replace('الفريق ', '')}</label><input id="n${i}" data-name="${i}" maxlength="24" value="${esc(c.names[i])}"></div>`).join('')}</section>
+    <section><h3>الجولات</h3>${TEAMS.map((t, i) => `<div class="row"><label for="n${i}">الورق ${t.tint}</label><input id="n${i}" data-name="${i}" maxlength="24" value="${esc(c.names[i])}"></div>`).join('')}</section>
     <section><h3>اللعب</h3>
       <div class="row"><label for="mins">مدة اللعبة بالدقائق</label><input id="mins" data-num="mins" type="number" min="1" max="120" value="${c.mins}"></div>
       <div class="row"><label for="wait">ثواني الانتظار بعد الغلط في باقي الألغاز</label><input id="wait" data-num="wait" type="number" min="0" max="60" value="${c.wait}"></div>
@@ -308,7 +309,7 @@ const V = {
       <div class="row"><label for="newpin">رمز الإعدادات</label><input id="newpin" inputmode="numeric" maxlength="8" value="${esc(c.pin)}"></div>
       <div class="row"><label for="hints">زر التلميح</label><input id="hints" data-chk="hints" type="checkbox" ${c.hints ? 'checked' : ''}></div>
       <div class="row"><label for="sound">الأصوات</label><input id="sound" data-chk="sound" type="checkbox" ${c.sound ? 'checked' : ''}></div></section>
-    <section><h3>تقدم الأفرقة</h3><p>إذا علّق فريق، قدّمه مرحلة وعطه الورقة اللي بعدها.</p>${TEAMS.map((t, i) => `<div class="step"><span style="flex:1.4">${esc(c.names[i])}</span><button class="btn line" data-step="${i},-1" aria-label="رجّع مرحلة">−</button><b>${S.game.step[i]} من 4</b><button class="btn line" data-step="${i},1" aria-label="قدّم مرحلة">+</button></div>`).join('')}</section>
+    <section><h3>تقدم الجولات</h3><p>إذا علّقوا في جولة، قدّمها مرحلة وعطهم الورقة اللي بعدها.</p>${TEAMS.map((t, i) => `<div class="step"><span style="flex:1.4">${esc(c.names[i])}</span><button class="btn line" data-step="${i},-1" aria-label="رجّع مرحلة">−</button><b>${S.game.step[i]} من 4</b><button class="btn line" data-step="${i},1" aria-label="قدّم مرحلة">+</button></div>`).join('')}</section>
     <section><h3>الحلول</h3><details><summary>اعرض الحلول</summary>${TEAMS.map((t, i) => `<p><b>${esc(c.names[i])}:</b> ${t.word}، ${t.answer}، ${t.grille[3]}، ${t.friend}</p>`).join('')}</details></section></div>
     <section><h3>الأجهزة</h3><p>${mode === 'live' ? 'هذا الجهاز متزامن. أي تغيير هنا يوصل لكل الأجهزة خلال لحظات.' : why === 'solo' ? 'هذا الجهاز مو متزامن. حدّث الصفحة لما يرجع النت.' : why === 'denied' ? 'هذا الجهاز مو متزامن. سجّل دخول في claude.ai بحساب صاحب اللعبة، أو بحساب أضافه صاحب اللعبة كمحرر (Editor)، وبعدها حدّث الصفحة.' : 'هذي نسخة تشتغل على هذا الجهاز بس. للمزامنة افتح رابط اللعبة.'}</p></section>
     <section><h3>لعبة جديدة</h3><p>يرجع الوقت والتقدم للبداية، وتبقى الأسماء والإعدادات.</p><div class="acts"><button class="btn red" id="reset">${sure ? 'متأكد؟ اضغط مرة ثانية' : 'ابدأ لعبة جديدة'}</button></div></section></div>`;

@@ -42,7 +42,7 @@ const ans = async (p, v) => { await p.fill('#ans', v); await p.keyboard.press('E
   await again(x, 0); await ans(x, 'فريق'); await has(x, 'خذوا السؤال الرابع'); await again(x, 0); await x.click('#final');
   // الصندوق الأخير: الغلط يوقف فريقه 15 ثانية على كل الأجهزة، والباقين أحرار
   const num = async (p, i, v) => { await p.fill('#d' + i, v); await p.press('#d' + i, 'Enter'); };
-  await has(x, 'باقي لهم 2'); await num(x, 0, '٢'); await has(x, 'جرّبوا بعد 15'); const t0 = Date.now();
+  await has(x, 'باقي 2'); await num(x, 0, '٢'); await has(x, 'جرّبوا بعد 15'); const t0 = Date.now();
   y.off = false; push(y); await wait(3500); await has(y, 'متزامن مع كل'); A.equal(store['game/team0'].step, 3);
   await again(y, 0); await y.click('#final'); await y.waitForFunction(() => document.querySelector('#b0').disabled); await num(y, 0, '6'); await wait(200); A.equal(store['game/team0'].step, 3, 'ما ينقبل وقت الانتظار');
   for (const v of ['حفره', 'كلمه السر تكون واحد']) { await again(z, 1); await ans(z, v); await has(z, 'أحسنتم'); }
@@ -51,7 +51,7 @@ const ans = async (p, v) => { await p.fill('#ans', v); await p.keyboard.press('E
   await y.waitForFunction(() => !document.querySelector('#b0').disabled, null, { timeout: 16000 }); A(Date.now() - t0 > 13500);
   await y.fill('#d0', 'س'); await again(z, 2); await z.click('#final'); await num(z, 2, 'رقم 4'); await has(y, 'صح! صاحبكم ماجد'); A.equal(await y.inputValue('#d0'), 'س');
   // تحديث الصفحة ما يضيّع شي
-  await x.reload(); await has(x, '2 من 3 أفرقة خلصوا'); await num(y, 0, 'ستة');
+  await x.reload(); await has(x, 'خلصت 2 من 3'); await num(y, 0, 'ستة');
   for (const p of [x, y, z]) { await has(p, 'كفو! وصلتوا للكنز'); A(!(await p.innerText('body')).includes('بصوت واحد')); }
   const T = await Promise.all([x, y, z].map(async p => (await p.innerText('.win')).match(/\d\d:\d\d/)[0])); A.equal(new Set(T).size, 1, 'نفس الوقت عند الكل');
   await x.click('#back'); const c1 = await x.textContent('#clock'); await wait(1300); A.equal(await x.textContent('#clock'), c1, 'الوقت يوقف عند الفوز');
