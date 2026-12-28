@@ -3,7 +3,7 @@ import http from 'http'; import fs from 'fs'; import assert from 'assert'; impor
 const { chromium } = createRequire(import.meta.url)('playwright'), wait = ms => new Promise(r => setTimeout(r, ms));
 let URL_ = process.argv[2], cache = null, down = false, srv;
 if (!URL_) {
-  globalThis.__cache = { get: async () => (await wait(15), structuredClone(cache)), set: async (k, v) => { await wait(15); cache = structuredClone(v); } };
+  globalThis.__cache = { get: async k => (await wait(15), structuredClone(cache && cache[k])), set: async (k, v) => { await wait(15); cache = { ...cache, [k]: structuredClone(v) }; } };
   registerHooks({ resolve: (s, c, n) => s === '@vercel/functions' ? { url: 'data:text/javascript,export const getCache=()=>globalThis.__cache', shortCircuit: true } : n(s, c) });
   // نسختين من الخادم بذاكرة منفصلة، مثل Vercel
   const H = [(await import('./web/api/state.js?1')).default, (await import('./web/api/state.js?2')).default]; let i = 0;
@@ -25,6 +25,6 @@ const W = [['مفتاح', 'مشط', 'فريق'], ['صندوق', 'الحفره', 
 for (let k = 0; k < 3; k++) { await Promise.all([x, y, z].map((p, i) => ans(p, i, W[i][k]))); if (k === 1 && srv) { down = true; await has(x, 'النت ضعيف'); cache = null; setTimeout(() => down = false, 1200); } }
 for (const p of [x, y, z]) { await p.click('#back'); await p.click('#final'); } for (const p of [x, y, z]) await p.waitForFunction(() => document.querySelectorAll('.slot .ans').length === 3, null, { timeout: 9000 });
 await num(x, 0, '9'); await has(y, 'جرّبوا بعد 1'); const w = +(await y.innerText('#m0')).match(/\d+/)[0]; assert(w >= 10 && w <= 15, 'الانتظار ' + w);
-await num(y, 1, '3'); await num(z, 2, '4'); await has(x, 'صح! صاحبكم ماجد'); await x.reload(); await has(x, 'خلصت 2 من 3'); await x.click('#final'); await x.waitForFunction(() => !document.querySelector('#b0').disabled, null, { timeout: 17000 }); await num(x, 0, '6');
+await num(y, 1, '3'); await num(z, 2, '4'); await has(x, 'صح! صاحبكم ماجد'); await x.reload(); await has(x, '2 من 3 أفرقة خلصوا'); await x.click('#final'); await x.waitForFunction(() => !document.querySelector('#b0').disabled, null, { timeout: 17000 }); await num(x, 0, '6');
 for (const p of [x, y, z]) await has(p, 'كفو! وصلتوا للكنز'); await reset(z); for (const p of [x, y, z]) await has(p, 'مقفل، ينفتح');
 const n = await dev(); await has(n, 'مقفل، ينفتح'); assert.deepEqual(er, []); console.log('الموقع المستقل سليم'); await b.close(); srv && srv.close(); process.exit(0);

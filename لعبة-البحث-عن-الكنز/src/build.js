@@ -1,6 +1,6 @@
 // node build.js  ← يولّد ملفات PDF والداشبورد
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
-const out = path.join(__dirname, '..');
+const out = path.join(__dirname, '..'), { GAME } = require('./data.js');
 const b64 = f => fs.readFileSync(path.join(__dirname, 'fonts', f)).toString('base64');
 const AR = 'U+0600-06FF,U+0750-077F,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC', LA = 'U+0000-00FF,U+2000-206F';
 const face = (n, f, w, r) => `@font-face{font-family:${n};font-weight:${w};src:url(data:font/woff2;base64,${b64(f)}) format("woff2");unicode-range:${r}}`;
@@ -18,6 +18,7 @@ const base = [['Lalezar', 'lalezar-arabic-400-normal.woff2', 400, AR], ['Lalezar
   await br.close();
   if (fs.existsSync(path.join(__dirname, 'dashboard.html'))) {
     const html = fs.readFileSync(path.join(__dirname, 'dashboard.html'), 'utf8').replace('/*FONTS*/', () => base)
+      .replace('{{title}}', () => GAME.title).replace('{{search}}', () => GAME.search).replace('/*THEME*/', '')
       .replace('/*DATA*/', () => fs.readFileSync(path.join(__dirname, 'data.js'), 'utf8').replace(/\nif \(typeof module[^\n]*/, ''));
     fs.writeFileSync(path.join(out, 'داشبورد-اللعبة.html'), html);
     // نسخة الموقع المستقل (Vercel)

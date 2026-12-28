@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<title>لعبة البحث عن الكنز</title>
-<meta name="claude:search" content="شاشة لعبة بحث عن الكنز بالعربي من ثلاث جولات. يختار اللاعبون جوال الجولة ويكتبون كلمة السر، فتقول لهم الشاشة يكملون المرحلة التالية. في النهاية يكتبون رقم كل جولة في الصندوق الأخير وينفتح الكنز. فيها مؤقت وتلميحات، والتقدم متزامن بين الأجهزة. Treasure hunt, escape room classroom game dashboard with timer.">
+<title>{{title}}</title>
+<meta name="claude:search" content="{{search}}">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 /*FONTS*/
@@ -50,6 +50,7 @@ button.phone:hover{transform:translateY(-6px)}
 .soft .go{background:var(--gold)}
 .msg{font-weight:700;min-height:1.5em}.bad{color:#a11d14}
 .shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-10px)}50%{transform:translateX(9px)}75%{transform:translateX(-6px)}}
+.lamp{position:fixed;inset:0;background:#fff;color:#999;font-size:15px;display:flex;align-items:flex-end;justify-content:center;padding:14px;z-index:9}
 .win{position:relative;flex:1;display:grid;place-content:center;justify-items:center;text-align:center;gap:18px}
 .win h2{font-size:clamp(46px,11vw,130px)}.win p{margin:0;font-size:clamp(19px,2.8vw,28px);font-weight:700}
 .win svg{width:min(320px,60vw);overflow:visible}
@@ -65,6 +66,7 @@ button.phone:hover{transform:translateY(-6px)}
 .step{display:flex;gap:10px;align-items:center}.step .btn{padding:4px 18px;font-size:20px}.step b{flex:1;text-align:center}
 .acts{display:flex;gap:12px;flex-wrap:wrap}
 details{background:var(--lcd);border-radius:14px;padding:10px 16px}summary{cursor:pointer;font-weight:700;min-height:32px}
+/*THEME*/
 @media(max-width:640px){.phones{grid-template-columns:1fr;gap:20px}.phones .phone{max-width:none;border-radius:34px;padding:12px 14px 16px;box-shadow:0 8px 0 #9aab43}.phones .keys{display:none}.slots{grid-template-columns:1fr}.phones .lcd{min-height:0}.big{border-radius:38px}.big .lcd{min-height:240px}.clock{order:3}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.bit{display:none}}
 </style></head><body><main id="app"></main>
@@ -73,11 +75,11 @@ details{background:var(--lcd);border-radius:14px;padding:10px 16px}summary{curso
 </script>
 <script>
 {
-const KEY = 'escape-room-v1', $ = s => document.querySelector(s), app = $('#app');
+const KEY = GAME.key, $ = s => document.querySelector(s), app = $('#app');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const N = 4;
 const fresh = () => ({
-  cfg: { mins: 25, wait: 5, waitFriend: 15, hints: true, sound: true, pin: '1234', names: TEAMS.map(t => t.name) },
+  cfg: { mins: GAME.mins, wait: 5, waitFriend: 15, hints: true, sound: true, pin: '1234', names: TEAMS.map(t => t.name) },
   game: newGame(),
 });
 function newGame() { return { step: [0, 0, 0], used: 0, startedAt: 0, lock: [0, 0, 0], at: [0, 0, 0], id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7) }; }
@@ -99,7 +101,7 @@ let skew = 0; const now = () => Date.now() + skew; // وقت الخادم، عش
 let mode = 'wait', why = '', db = null, last = {}, pend = {}, busy = {}, late = 0, cached = false, cfgTimer = 0, drawn = '', seen = {};
 const int = (x, a, b, d) => Number.isFinite(x) ? Math.min(b, Math.max(a, Math.round(x))) : d;
 const txt = (x, d) => typeof x === 'string' && x.trim() ? x.slice(0, 24) : d;
-const OLD = ['الفريق الأحمر', 'الفريق الأزرق', 'الفريق الأخضر']; // أسماء النسخة السابقة
+const OLD = ['الجولة الأولى', 'الجولة الثانية', 'الجولة الثالثة']; // أسماء النسخة السابقة
 function cleanCfg(c) {
   const f = fresh().cfg;
   return { mins: int(c.mins, 1, 120, f.mins), wait: int(c.wait, 0, 60, f.wait), waitFriend: int(c.waitFriend, 15, 120, f.waitFriend), hints: c.hints !== false, sound: c.sound !== false, pin: txt(c.pin, f.pin),
@@ -166,7 +168,7 @@ function goLocal(reason) { if (mode === 'local') return; const was = mode; mode 
 
 // نسخة الموقع المستقل: كل جهاز عنده كل المستندات، ويتبادلها مع /api/state. الأحدث يفوز، واللي ينقص الخادم ينرسل له مرة ثانية.
 function webDb(url) {
-  const LS = 'kanz-docs', me = Math.random().toString(36).slice(2, 10); let docs = {}, srv = {}, cb = null, busy = false, soon = false, timer = 0, ok = false, shown = '', best = 1e9, bestAt = 0;
+  const LS = GAME.docs, me = Math.random().toString(36).slice(2, 10); let docs = {}, srv = {}, cb = null, busy = false, soon = false, timer = 0, ok = false, shown = '', best = 1e9, bestAt = 0;
   try { docs = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) {}
   const newer = (a, b) => !b || a.v > b.v || (a.v === b.v && a.by > b.by);
   const emit = () => {
@@ -231,15 +233,14 @@ const STATUS = () => mode === 'wait' ? ['', 'نتصل بباقي الأجهزة'
 const flat = s => String(s).normalize('NFKC').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
   .replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ؤ/g, 'و').replace(/[ئىیے]/g, 'ي').replace(/ء/g, '').replace(/[ةہەۃھ]/g, 'ه').replace(/ک/g, 'ك').replace(/[^\u0627-\u064A0-9]/g, '');
 const norm = s => flat(s).replace(/^ال(?=..)/, '');
-const WORDS = { سته: '6', ثلاثه: '3', اربعه: '4' };
 function right(ti, step, val) {
   const t = TEAMS[ti], tries = [val, ...String(val).split(/\s+/)].map(norm).filter(Boolean);
   const ok = (...a) => a.some(x => tries.includes(norm(x)));
   if (step === 0) return ok(t.word);
-  if (step === 1) return ok(...t.accept);
-  if (step === 2) return ok(t.grille[3], t.grille.join(''));
+  if (step === 1) return ok(...GAME.second(t));
+  if (step === 2) return ok(...GAME.third(t));
   const digits = flat(val).replace(/\D/g, '');
-  return digits ? digits === String(t.friend) : tries.some(x => WORDS[x] === String(t.friend)) || ok(FRIENDS.find(f => f.n === t.friend).name);
+  return digits ? digits === String(t.friend) : ok(...GAME.numWords(t));
 }
 
 // الوقت محسوب من ساعة الجهاز، فتحديث الصفحة ما يضيّعه
@@ -260,40 +261,39 @@ function beep(...notes) {
   } catch (e) {}
 }
 
-const chest = `<svg viewBox="0 0 200 170" stroke="#1c2410" stroke-width="6" stroke-linejoin="round"><path d="M34 84h132v20H34z" fill="#fff3b0"/><g class="lid"><path d="M20 82V58q0-38 38-38h84q38 0 38 38v24z" fill="#b5642a"/><path d="M52 21v61M148 21v61" stroke="#ffb81c" stroke-width="12"/></g><path d="M20 86h160v68H20z" fill="#96501f"/><path d="M52 86v68M148 86v68" stroke="#ffb81c" stroke-width="12"/><rect x="82" y="78" width="36" height="42" rx="7" fill="#ffb81c"/><path d="M100 94v12"/></svg>`;
-const top = (extra = '') => `<div class="top"><h1>لعبة البحث عن الكنز</h1><div class="clock" id="clock" role="timer" aria-label="الوقت الباقي"></div>${extra}<div class="sync" id="sync" role="status"></div></div>`;
+const chest = GAME.hero;
+const top = (extra = '') => `<div class="top"><h1>${GAME.title}</h1><div class="clock" id="clock" role="timer" aria-label="الوقت الباقي"></div>${extra}<div class="sync" id="sync" role="status"></div></div>`;
 
-const TITLES = ['رسالة الجوال', 'جواب الفزورة', 'كلمة البطاقة', 'صاحبنا اللي عنده الحل'];
-const ASK = ['اكتبوا الكلمة اللي طلعت لكم من الجوال', 'فكّوا الرموز، واكتبوا جواب الفزورة', 'لفّوا البطاقة 4 مرات، واكتبوا آخر كلمة', 'هذي آخر خطوة! دوروا على صاحبنا اللي عنده الحل، واكتبوا رقم قميصه في الصندوق الأخير'];
 
 const NTH = ['الأولى', 'الثانية', 'الثالثة', 'الرابعة'];
-const pal = t => FRIENDS.find(s => s.n === t.friend).name;
 const V = {
   wait({ slow }) {
-    return `<div class="win">${chest}<h1>لعبة البحث عن الكنز</h1><p>${slow ? 'الاتصال متأخر. تأكد من النت، أو حدّث الصفحة.' : 'نتصل بباقي الأجهزة'}</p>${slow ? '<button class="btn" id="solo">العب على هذا الجهاز بس</button>' : ''}</div>`;
+    return `<div class="win">${chest}<h1>${GAME.title}</h1><p>${slow ? 'الاتصال متأخر. تأكد من النت، أو حدّث الصفحة.' : 'نتصل بباقي الأجهزة'}</p>${slow ? '<button class="btn" id="solo">العب على هذا الجهاز بس</button>' : ''}</div>`;
   },
   home() {
     const done = S.game.step.filter(x => x >= N).length, open = S.game.step.some(x => x >= N - 1);
     return top(`<button class="btn" id="play" ${won() ? 'disabled' : ''}>${running() ? 'إيقاف مؤقت' : used() ? 'كمّل' : 'ابدأ الوقت'}</button><button class="btn line" id="set">الإعدادات</button>`) +
-    `<div class="phones">${TEAMS.map((t, i) => { const k = S.game.step[i]; return `<button class="phone" data-team="${i}" style="--c:${t.color}"><span class="ear"></span><span class="lcd"><h2>${esc(S.cfg.names[i])}</h2><span class="dots" aria-label="${k} من 4">${[0, 1, 2, 3].map(x => `<i class="${x < k ? 'on' : ''}"></i>`).join('')}</span><span>${k >= N ? 'خلصت هذي الجولة!' : 'المرحلة ' + (k + 1) + ': ' + TITLES[k]}</span></span><span class="keys" aria-hidden="true">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<i>${n}</i>`).join('')}</span></button>`; }).join('')}</div>
-    <button class="last ${open ? 'open' : ''}" id="final" ${open ? '' : 'disabled'}>${chest}<span><h2>الصندوق الأخير</h2><p>${won() ? 'انفتح! كفو عليكم' : open ? `لكل جولة رقم، اكتبوه هنا. خلصت ${done} من 3 جولات` : 'مقفل، ينفتح لما توصلون للمرحلة الرابعة'}</p></span></button>`;
+    `<div class="phones">${TEAMS.map((t, i) => { const k = S.game.step[i]; return `<button class="phone" data-team="${i}" style="--c:${t.color}"><span class="ear"></span><span class="lcd"><h2>${esc(S.cfg.names[i])}</h2><span class="dots" aria-label="${k} من 4">${[0, 1, 2, 3].map(x => `<i class="${x < k ? 'on' : ''}"></i>`).join('')}</span><span>${k >= N ? 'خلصتوا! شجعوا الباقين' : 'المرحلة ' + (k + 1) + ': ' + GAME.titles[k]}</span></span>${GAME.deco}</button>`; }).join('')}</div>
+    <button class="last ${open ? 'open' : ''}" id="final" ${open ? '' : 'disabled'}>${chest}<span><h2>${GAME.box}</h2><p>${won() ? GAME.boxWon : open ? `${GAME.boxOpen} ${done} من 3 أفرقة خلصوا` : GAME.boxShut}</p></span></button>`;
   },
   team({ i, ok, hint }) {
     const t = TEAMS[i], k = S.game.step[i], all = k >= N;
     const wrap = (inner, soft) => top() + `<div class="stage"><div class="phone big" style="--c:${t.color}"><span class="ear"></span><div class="lcd" id="lcd">${inner}</div><div class="soft">${soft}</div></div></div>`;
-    const back = '<button id="back" type="button">رجوع للجولات</button>';
-    if (all) return wrap(`<h2>خلصت هذي الجولة!</h2><p>لقيتوا صاحبكم ${pal(t)}. باقي تكمل كل الجولات وينفتح الصندوق!</p>`, back);
+    const back = (GAME.light === k && !ok ? '<button id="lamp" type="button">افتحوا الضوء</button>' : '') + '<button id="back" type="button">رجوع للأفرقة</button>';
+    if (all) return wrap(`<h2>خلصتوا كل المراحل!</h2><p>${GAME.allDone(t)}</p>`, back);
     if (ok) return wrap(`<h2>أحسنتم!</h2><div class="who">كملوا المرحلة ${NTH[k]}</div><div class="item">${ITEMS[k - 1]}</div>`, `<button class="go" id="next" type="button">المرحلة ${NTH[k]}</button>` + back);
-    if (k === N - 1) return wrap(`<h2>${esc(S.cfg.names[i])}</h2><p>${ASK[k]}</p><div class="msg" id="msg" role="status">${hint ? 'تلميح: ' + esc(t.hints[k]) : ITEMS[k - 1]}</div>`, '<button class="go" id="final" type="button">الصندوق الأخير</button>' + (S.cfg.hints ? '<button id="hint" type="button">تلميح</button>' : '') + back);
-    return wrap(`<h2>${esc(S.cfg.names[i])}</h2><p>${ASK[k]}</p><form id="f" style="display:contents"><input class="ans" id="ans" aria-label="الجواب" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="40"></form><div class="msg" id="msg" role="status">${hint ? 'تلميح: ' + esc(t.hints[k]) : k ? ITEMS[k - 1] : ''}</div>`,
+    if (k === N - 1) return wrap(`<h2>${esc(S.cfg.names[i])}</h2><p>${GAME.ask[k]}</p><div class="msg" id="msg" role="status">${hint ? 'تلميح: ' + esc(t.hints[k]) : ITEMS[k - 1]}</div>`, '<button class="go" id="final" type="button">' + GAME.box + '</button>' + (S.cfg.hints ? '<button id="hint" type="button">تلميح</button>' : '') + back);
+    return wrap(`<h2>${esc(S.cfg.names[i])}</h2><p>${GAME.ask[k]}</p><form id="f" style="display:contents"><input class="ans" id="ans" aria-label="الجواب" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="40"></form><div class="msg" id="msg" role="status">${hint ? 'تلميح: ' + esc(t.hints[k]) : k ? ITEMS[k - 1] : ''}</div>`,
       `<button class="go" id="try" type="submit" form="f">جرّبوا</button>${S.cfg.hints ? '<button id="hint" type="button">تلميح</button>' : ''}${back}`);
   },
+  // شاشة بيضاء كاملة: مصدر ضوء للي ما عنده نافذة
+  light() { return '<button id="dark" class="lamp">اضغط في أي مكان للرجوع</button>'; },
   final() {
-    return top() + `<div class="stage"><div class="phone big" style="--c:#96501f"><div class="lcd" id="lcd"><h2>الصندوق الأخير</h2><p>اكتبوا رقم صاحبنا في كل جولة. لما تصح الأرقام الثلاثة ينفتح الكنز!</p><div class="slots">${TEAMS.map((t, i) => { const k = S.game.step[i];
-      return `<form class="slot ${k >= N ? 'yes' : ''}" data-slot="${i}" style="--c:${t.color}"><h3>${esc(S.cfg.names[i])}</h3>${k >= N ? `<b class="num">${t.friend}</b><p>صح! صاحبكم ${pal(t)}</p>` : k === N - 1 ? `<input class="ans" id="d${i}" aria-label="رقم ${esc(S.cfg.names[i])}" inputmode="numeric" maxlength="20" autocomplete="off"><div class="msg" id="m${i}" role="status"></div><button class="btn" id="b${i}">تأكيد</button>` : `<b class="num">?</b><p>باقي ${N - 1 - k} قبل الرقم</p>`}</form>`; }).join('')}</div></div><div class="soft"><button id="back" type="button">رجوع للجولات</button></div></div></div>`;
+    return top() + `<div class="stage"><div class="phone big" style="--c:#96501f"><div class="lcd" id="lcd"><h2>${GAME.box}</h2><p>${GAME.boxLead}</p><div class="slots">${TEAMS.map((t, i) => { const k = S.game.step[i];
+      return `<form class="slot ${k >= N ? 'yes' : ''}" data-slot="${i}" style="--c:${t.color}"><h3>${esc(S.cfg.names[i])}</h3>${k >= N ? `<b class="num">${t.friend}</b><p>${GAME.boxOk(t)}</p>` : k === N - 1 ? `<input class="ans" id="d${i}" aria-label="رقم ${esc(S.cfg.names[i])}" inputmode="numeric" maxlength="20" autocomplete="off"><div class="msg" id="m${i}" role="status"></div><button class="btn" id="b${i}">تأكيد</button>` : `<b class="num">?</b><p>باقي ${N - 1 - k} قبل الرقم</p>`}</form>`; }).join('')}</div></div><div class="soft"><button id="back" type="button">رجوع للأفرقة</button></div></div></div>`;
   },
   win() {
-    return `<div class="win opened">${chest}<h2>كفو! وصلتوا للكنز</h2><p>وصلتوا في ${fmt(used())} دقيقة</p><button class="btn" id="back">الشاشة الرئيسية</button></div>` + Array.from({ length: 40 }, (_, i) => `<span class="bit" style="left:${(i * 37) % 100}%;background:${['#c92f27', '#1c58b8', '#11713f', '#ffb81c'][i % 4]};animation-delay:${-(i * .37) % 4}s"></span>`).join('');
+    return `<div class="win opened">${chest}<h2>${GAME.win}</h2><p>وصلتوا في ${fmt(used())} دقيقة</p><button class="btn" id="back">الشاشة الرئيسية</button></div>` + Array.from({ length: 40 }, (_, i) => `<span class="bit" style="left:${(i * 37) % 100}%;background:${['#c92f27', '#1c58b8', '#11713f', '#ffb81c'][i % 4]};animation-delay:${-(i * .37) % 4}s"></span>`).join('');
   },
   pin() {
     return top('<button class="btn line" id="back">رجوع</button>') + `<div class="stage"><form id="f" class="lcd" style="padding:32px;width:min(100%,440px)"><h2>إعدادات الأستاذ</h2><label for="pin">الرمز السري</label><input class="ans" id="pin" type="password" inputmode="numeric" autocomplete="off"><div class="msg" id="msg" role="status"></div><button class="btn" id="try">دخول</button></form></div>`;
@@ -301,16 +301,16 @@ const V = {
   settings() {
     const c = S.cfg;
     return top('<button class="btn" id="back">تم</button>') + `<div class="set"><div class="cols">
-    <section><h3>الجولات</h3>${TEAMS.map((t, i) => `<div class="row"><label for="n${i}">الورق ${t.tint}</label><input id="n${i}" data-name="${i}" maxlength="24" value="${esc(c.names[i])}"></div>`).join('')}</section>
+    <section><h3>الأفرقة</h3>${TEAMS.map((t, i) => `<div class="row"><label for="n${i}">الورق ${t.tint}</label><input id="n${i}" data-name="${i}" maxlength="24" value="${esc(c.names[i])}"></div>`).join('')}</section>
     <section><h3>اللعب</h3>
       <div class="row"><label for="mins">مدة اللعبة بالدقائق</label><input id="mins" data-num="mins" type="number" min="1" max="120" value="${c.mins}"></div>
       <div class="row"><label for="wait">ثواني الانتظار بعد الغلط في باقي الألغاز</label><input id="wait" data-num="wait" type="number" min="0" max="60" value="${c.wait}"></div>
-      <div class="row"><label for="waitFriend">ثواني الانتظار في لغز «صاحبنا» (أقل شي 15)</label><input id="waitFriend" data-num="waitFriend" type="number" min="15" max="120" value="${c.waitFriend}"></div>
+      <div class="row"><label for="waitFriend">ثواني الانتظار في ${GAME.last} (أقل شي 15)</label><input id="waitFriend" data-num="waitFriend" type="number" min="15" max="120" value="${c.waitFriend}"></div>
       <div class="row"><label for="newpin">رمز الإعدادات</label><input id="newpin" inputmode="numeric" maxlength="8" value="${esc(c.pin)}"></div>
       <div class="row"><label for="hints">زر التلميح</label><input id="hints" data-chk="hints" type="checkbox" ${c.hints ? 'checked' : ''}></div>
       <div class="row"><label for="sound">الأصوات</label><input id="sound" data-chk="sound" type="checkbox" ${c.sound ? 'checked' : ''}></div></section>
-    <section><h3>تقدم الجولات</h3><p>إذا علّقوا في جولة، قدّمها مرحلة من هنا.</p>${TEAMS.map((t, i) => `<div class="step"><span style="flex:1.4">${esc(c.names[i])}</span><button class="btn line" data-step="${i},-1" aria-label="رجّع مرحلة">−</button><b>${S.game.step[i]} من 4</b><button class="btn line" data-step="${i},1" aria-label="قدّم مرحلة">+</button></div>`).join('')}</section>
-    <section><h3>الحلول</h3><details><summary>اعرض الحلول</summary>${TEAMS.map((t, i) => `<p><b>${esc(c.names[i])}:</b> ${t.word}، ${t.answer}، ${t.grille[3]}، ${t.friend}</p>`).join('')}</details></section></div>
+    <section><h3>تقدم الأفرقة</h3><p>إذا علّق فريق، قدّمه مرحلة من هنا.</p>${TEAMS.map((t, i) => `<div class="step"><span style="flex:1.4">${esc(c.names[i])}</span><button class="btn line" data-step="${i},-1" aria-label="رجّع مرحلة">−</button><b>${S.game.step[i]} من 4</b><button class="btn line" data-step="${i},1" aria-label="قدّم مرحلة">+</button></div>`).join('')}</section>
+    <section><h3>الحلول</h3><details><summary>اعرض الحلول</summary>${TEAMS.map((t, i) => `<p><b>${esc(c.names[i])}:</b> ${GAME.answers(t).join('، ')}</p>`).join('')}</details></section></div>
     <section><h3>الأجهزة</h3><p>${mode === 'live' ? 'هذا الجهاز متزامن. أي تغيير هنا يوصل لكل الأجهزة خلال لحظات.' : why === 'solo' ? 'هذا الجهاز مو متزامن. حدّث الصفحة لما يرجع النت.' : why === 'denied' ? 'هذا الجهاز مو متزامن. سجّل دخول في claude.ai بحساب صاحب اللعبة، أو بحساب أضافه صاحب اللعبة كمحرر (Editor)، وبعدها حدّث الصفحة.' : 'هذي نسخة تشتغل على هذا الجهاز بس. للمزامنة افتح رابط اللعبة.'}</p></section>
     <section><h3>لعبة جديدة</h3><p>يرجع الوقت والتقدم للبداية، وتبقى الأسماء والإعدادات.</p><div class="acts"><button class="btn red" id="reset">${sure ? 'متأكد؟ اضغط مرة ثانية' : 'ابدأ لعبة جديدة'}</button></div></section></div>`;
   },
@@ -380,6 +380,8 @@ app.addEventListener('click', e => {
   if (d.team) go({ v: 'team', i: +d.team });
   else if (b.id === 'play') { running() ? pause() : (start(), beep(784, 1047)); draw(); }
   else if (b.id === 'next') go({ v: 'team', i: view.i });
+  else if (b.id === 'lamp') go({ v: 'light', i: view.i });
+  else if (b.id === 'dark') go({ v: 'team', i: view.i });
   else if (b.id === 'set') go({ v: 'pin' });
   else if (b.id === 'back') go({ v: 'home' });
   else if (b.id === 'final') go({ v: won() ? 'win' : 'final' });
