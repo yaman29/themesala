@@ -67,7 +67,7 @@ const FRIENDS = [
   { n: 8, name: 'راكان', glasses: 1, hat: 0, bag: 0, hair: 'side' },
 ];
 
-// ما يستلمه الفريق بعد كل حل
+// ورقة المرحلة اللي بعد كل حل
 const ITEMS = ['ورقة 2: الرموز السرية', 'ورقة 3: البطاقة اللي تلف', 'ورقة 4: صاحبنا اللي عنده الحل'];
 
 if (typeof module !== 'undefined') module.exports = { KEYPAD, TEAMS, FRIENDS, ITEMS };

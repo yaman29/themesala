@@ -31,15 +31,15 @@ const ans = async (p, v) => { await p.fill('#ans', v); await p.keyboard.press('E
   await x.click('#play'); await y.waitForFunction(() => document.querySelector('#play').textContent === 'إيقاف مؤقت');
   // نفس الفريق من جهازين، والثاني يكتب وما يضيع كلامه لما فريق ثاني يتقدم
   await x.click('[data-team="0"]'); await y.click('[data-team="0"]'); await y.fill('#ans', 'مفت');
-  await z.click('[data-team="1"]'); await ans(z, ' الصن دوق '); await has(z, 'خذوا السؤال الثاني من الأستاذ'); await wait(400); A.equal(await y.inputValue('#ans'), 'مفت');
-  await ans(x, 'مفتاح'); await has(x, 'أحسنتم'); await has(y, 'خذوا السؤال الثاني من الأستاذ');
+  await z.click('[data-team="1"]'); await ans(z, ' الصن دوق '); await has(z, 'كملوا المرحلة الثانية'); await wait(400); A.equal(await y.inputValue('#ans'), 'مفت');
+  await ans(x, 'مفتاح'); await has(x, 'أحسنتم'); await has(y, 'كملوا المرحلة الثانية');
   // جهازين يحلون نفس اللغز بنفس اللحظة: مرحلة وحدة بس
   const again = async (p, i) => { await p.click('#back'); await p.click(`[data-team="${i}"]`); };
   await again(x, 0); await again(y, 0);
   await x.fill('#ans', 'المشط'); await y.fill('#ans', 'مشط'); await Promise.all([x.keyboard.press('Enter'), y.keyboard.press('Enter')]); await wait(700); A.equal(store['game/team0'].step, 2);
   // جهاز انقطع النت عنه: يكمل ويحفظ لما يرجع، وما يرجّع الفريق ورا
-  y.off = true; await again(y, 0); await ans(y, 'فريق'); await has(y, 'خذوا السؤال الرابع'); await has(y, 'النت ضعيف');
-  await again(x, 0); await ans(x, 'فريق'); await has(x, 'خذوا السؤال الرابع'); await again(x, 0); await x.click('#final');
+  y.off = true; await again(y, 0); await ans(y, 'فريق'); await has(y, 'كملوا المرحلة الرابعة'); await has(y, 'النت ضعيف');
+  await again(x, 0); await ans(x, 'فريق'); await has(x, 'كملوا المرحلة الرابعة'); await again(x, 0); await x.click('#final');
   // الصندوق الأخير: الغلط يوقف فريقه 15 ثانية على كل الأجهزة، والباقين أحرار
   const num = async (p, i, v) => { await p.fill('#d' + i, v); await p.press('#d' + i, 'Enter'); };
   await has(x, 'باقي 2'); await num(x, 0, '٢'); await has(x, 'جرّبوا بعد 15'); const t0 = Date.now();
