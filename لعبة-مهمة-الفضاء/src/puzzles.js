@@ -3,8 +3,8 @@ const assert = require('assert'), { STARS, TEAMS, FUN } = require('./data.js');
 const rng = seed => () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
 const mix = (a, r) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-// 1) الكشط: ترتيب الخيارات والحرف اللي تحت كل دائرة
-const scratch = (t, ti) => { const at = [[1, 2, 0, 1, 2], [2, 0, 1, 2, 0], [0, 2, 1, 0, 2]][ti]; return t.scratch.map(([q, o, bad], i) => { const x = [[o[1], bad[0]], [o[2], bad[1]]]; x.splice(at[i], 0, [o[0], [...t.word][i], true]); return { q, o: x }; }); };
+// 1) التمثيل الصامت: أول حرف من كل كلمة
+const first = w => w[0].replace(/[أإآ]/, 'ا');
 // 2) النجوم: على كل نجمة 3 حروف، لكل فريق حرف
 const stars = (() => { const r = rng(5021), pool = [...'سلفحقكميهزج']; return STARS.map((s, i) => ({ name: s[0], pic: s[1], letters: TEAMS.map(t => { const k = t.route.indexOf(i); return k < 0 ? pool[Math.floor(r() * pool.length)] : [...t.planet][k]; }) })); })();
 // 4) أوامر الرسم: كل رقم يبدأ من علامة، والخطوة خانتين
@@ -29,9 +29,7 @@ function commands(t, ti) {
 function check() {
   TEAMS.forEach((t, ti) => {
     assert.equal(t.route.length, [...t.planet].length); assert.equal(new Set(t.route).size, t.route.length);
-    const s = scratch(t, ti); assert.equal(s.length, [...t.word].length); assert.equal(s.map(q => q.o.find(x => x[2])[1]).join(''), t.word);
-    for (const q of s) assert.equal(new Set(q.o.map(x => x[1])).size, 3);
-    assert(new Set(s.map(q => q.o.findIndex(x => x[2]))).size > 1, 'الجواب دايم في نفس المكان');
+    assert.equal(t.acts.map(a => first(a[0])).join(''), t.word);
     assert.equal(t.route.map(i => stars[i].letters[ti]).join(''), t.planet);
     assert.equal(draw(t.friend).map(read).join(''), String(t.friend));
     // تنفيذ الأوامر المكتوبة نفسها يعطي نفس الرسم
@@ -41,5 +39,5 @@ function check() {
   });
   return TEAMS.map(t => `${t.name}: ${t.word}، ${t.planet}، ${t.secret}، ${t.friend}`).join('\n');
 }
-module.exports = { rng, scratch, stars, draw, commands, check };
+module.exports = { rng, stars, draw, commands, check };
 if (require.main === module) { console.log('كل الألغاز صحيحة\n' + check()); console.log(commands(TEAMS[0], 0).join(' | ')); }
