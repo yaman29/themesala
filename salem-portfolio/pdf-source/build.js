@@ -55,7 +55,7 @@ const wa='https://wa.me/966533178399?text='+encodeURIComponent('السلام ع�
 const qr=await QR.toString('https://wa.me/966533178399',{type:'svg',margin:0,color:{dark:C.d,light:'#0000'}});
 const pages=[
 `<section class="p1">${bars('c1',[[60,70,196],[284,250,196],[508,470,196],[732,700,196]],'tower.jpg',-390,-560,1340,2383)}${solid([[956,900,110,C.y]])}
- <div class="tx">${logo('#fff',C.y,116)}<h1>سالـم<br>المحزري</h1><h2>محاسب أول</h2><p>أرتّب دفاترك، وأعدّ قوائمك المالية،<br>وأرفع إقراراتك الضريبية.</p></div></section>`,
+ <div class="tx">${logo('#fff',C.y,116)}<h1>سالـم<br>المحزري</h1><h2>محاسب أول</h2><p>حساباتك مرتّبة، وإقراراتك في وقتها.<br>خبرة مع <span dir="ltr">+30</span> شركة.</p></div></section>`,
 
 `<section class="pa"><div class="ph" style="background-image:url(img/night.jpg)"></div><i class="ov"></i><h2>متى تحتـاجني؟</h2><div class="ask">${ask.map(([q,a,p])=>`<div><h3>${q}</h3><p>${a}</p><b>${p}</b></div>`).join('')}</div>${foot(2,'lt')}</section>`,
 
