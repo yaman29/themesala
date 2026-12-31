@@ -1,6 +1,6 @@
 // أوراق وفحص لعبة الكنز لفريق واحد. الجوال والرموز ورسومات الأصدقاء من لعبة الكنز الأصلية
 const assert = require('assert'), K = require('path').join(__dirname, '../../لعبة-البحث-عن-الكنز/src');
-const { PHONE, CODES, FRIEND, GAME } = require('./data.js'), { KEYPAD, FRIENDS } = require(K + '/data.js'), { page, boxes, person, p1, mapFor, ABC, CSS } = require(K + '/print.js').parts;
+const { PHONE, CODES, FRIEND, GAME } = require('./data.js'), { KEYPAD, FRIENDS } = require(K + '/data.js'), { page, boxes, person, phone, p1, mapFor, ABC, CSS } = require(K + '/print.js').parts;
 assert.equal(PHONE.questions.map(q => KEYPAD[q[1]][q[2] - 1]).join(''), PHONE.word);
 assert.equal(new Set(CODES.map(c => c.word)).size, CODES.length); for (const c of CODES) { assert.equal([...c.word].length, 4); for (const l of c.word) assert(ABC.includes(l)); }
 // جدول واحد لكل الأوراق، وهو نفسه اللي في الموقع
@@ -21,9 +21,9 @@ const mirror = page({ color: '#11713f' }, head('ورقة المراية', 'مي�
   <div class="mirror easy">${FRIEND.clues.map(c => `<p>${c}</p>`).join('')}</div>
   <div class="sus">${FRIENDS.map(s => `<figure>${person(s)}<figcaption>${s.name}</figcaption></figure>`).join('')}</div>
   <div class="pass"><h2>رقم صاحبنا</h2>${boxes(1)}<p>الرقم اللي على قميصه. اكتبوه في الشاشة وتوصلون للكنز!</p></div>`, 'p4');
-const guide = `<section class="page g"><h1>لعبة الكنز لفريق واحد: دليل الأستاذ</h1><p class="sub">صف ثاني، فريق واحد، جولة وحدة من 3 مراحل. فيه الحلول، لا توزعه على الطلاب.</p>
+const guide = `<section class="page g"><h1>لعبة الكنز لفريق واحد: دليل الأستاذ</h1><p class="sub">صف سابع، فريق واحد، جولة وحدة من 3 مراحل. فيه الحلول، لا توزعه على الطلاب.</p>
 <h2>قبل اللعب</h2><ol><li>اطبع الأوراق ملوّنة، على وجه واحد. من أوراق الشفرة اطبع بعدد الطلاب بس: لو هم 4، تكفيك شفرة 1 و2 و3 و4.</li>
-<li><b>لو اللعب أونلاين:</b> ما تحتاج أوراق الشفرة، الجدول ورموز كل طالب تطلع في الموقع.</li><li>جهّز مراية وأقلام رصاص.</li><li>افتح الموقع، ومن الإعدادات (الرمز <b>1234</b>) اضغط على <b>عدد الطلاب</b>، وبعدها «ابدأ لعبة جديدة» مرتين.</li></ol>
+<li><b>لو اللعب أونلاين:</b> ما تحتاج أي ورق، المراحل الثلاث كلها تنلعب من الموقع.</li><li>جهّز مراية وأقلام رصاص.</li><li>افتح الموقع، ومن الإعدادات (الرمز <b>1234</b>) اضغط على <b>عدد الطلاب</b>، وبعدها «ابدأ لعبة جديدة» مرتين.</li></ol>
 <h2>عدد الطلاب</h2><p>العدد يحدد كم كلمة لازم تنكتب في مرحلة الشفرة، من 1 إلى ${CODES.length}. تقدر تغيّره حتى وسط اللعب، والكلمات اللي انكتبت ما تروح. وزّع أوراق الشفرة بالترتيب من شفرة 1.</p>
 <h2>وقت اللعب</h2><table><tr><th>المرحلة</th><th>إيش يسوون</th><th>إيش يكتبون في الشاشة</th></tr>
 <tr><td><b>1. الجوال</b></td><td>كلهم مع بعض: جواب السؤال هو الزر، ومعه كم ضغطة، ويطلع حرف</td><td>كلمة وحدة</td></tr>
@@ -34,4 +34,6 @@ const guide = `<section class="page g"><h1>لعبة الكنز لفريق واح
 <h2>لو صار شي</h2><ul class="ul"><li><b>طالب علّق:</b> زر «تلميح»، أو من الإعدادات اضغط على «شفرة» حقته وتنحسب محلولة.</li><li><b>طالب كتب كلمته في خانة غيره:</b> عادي، الموقع يحطها في مكانها الصح.</li><li><b>المسافات والهمزات</b> ما تفرق، و«نخله» مثل «نخلة».</li><li><b>الرقم الأخير غلط:</b> ينتظرون 15 ثانية ويجربون مرة ثانية.</li><li><b>ما فيه مراية:</b> الكاميرا الأمامية في الجوال تنفع.</li></ul></section>`;
 const EXTRA = `.big2{font-size:17pt}.t2 div{height:17.5mm}.sy{width:9.5mm;height:9.5mm}.m2 .sy{width:16mm;height:16mm}.t2 span{font-size:25pt}.m2 .w{gap:5mm}.m2 .w i{width:24mm;height:24mm;border-width:3px}.p2 .pass p{font-size:15pt}.mirror.easy p{font:700 27pt/1.6 Baloo}.ul{padding-inline-start:6mm;display:grid;gap:1.5mm}`;
 const doc = b => `<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="utf-8"><style>/*FONTS*/${CSS}${EXTRA}</style><body>${b}</body></html>`;
-module.exports = { students: doc(p1({ ...RED, ...PHONE }) + CODES.map(code).join('') + mirror), guide: doc(guide), CIPHER };
+module.exports = { students: doc(p1({ ...RED, ...PHONE }) + CODES.map(code).join('') + mirror), guide: doc(guide), CIPHER,
+  // رسومات المراحل للموقع
+  site: { PHONE_SVG: phone(RED), KEYS: Object.fromEntries(Object.entries(KEYPAD).map(([k, v]) => [k, [...v]])), PEOPLE: FRIENDS.map(f => ({ n: f.n, name: f.name, svg: person(f) })) } };

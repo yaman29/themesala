@@ -12,10 +12,17 @@
 .sy{width:clamp(20px,2.4vw,30px);aspect-ratio:1;flex:none;fill:var(--ink)}.secret{display:flex;gap:clamp(4px,.8vw,12px);justify-content:center;width:100%}.secret .sy{width:clamp(26px,3vw,44px)}.slot.yes .sy{fill:#fff}
 .big.wide{max-width:1240px;border-radius:44px;padding:12px clamp(10px,1.6vw,22px) 18px;gap:10px}.wide .ear{display:none}.wide .lcd{padding:14px clamp(8px,1.4vw,18px)}.wide h2{font-size:30px}.wide .slot{padding:10px 8px;gap:6px}.wide .slot .num{line-height:1.2}
 .slot .ans{width:100%;font-size:32px;height:64px}.slot .num{font-size:38px}
+/* الجوال */
+.call{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(10px,2vw,28px);width:100%;align-items:center}.nokia{height:min(560px,calc(100vh - 246px));min-height:400px;display:block;direction:ltr;user-select:none;-webkit-user-select:none;touch-action:manipulation}.nokia text{text-anchor:middle;pointer-events:none}.nokia .n{font:700 27px "DejaVu Sans",Arial,sans-serif;letter-spacing:3px;fill:#1b2f6b}.nokia .d{font:400 40px Lalezar;fill:#1b2f6b}.nokia .l{font:700 31px Baloo;fill:#111}.nokia .c{font:700 26px Baloo;fill:#222}.nokia .s{font:400 28px Lalezar;fill:#1c2410}.nokia .s2{font:700 19px Baloo;fill:#1c2410}.nokia [data-k]{cursor:pointer}.nokia [data-k]:active{filter:brightness(.78)}
+.qs{display:grid;gap:6px;width:100%}.q{display:grid;grid-template-columns:minmax(0,1fr) auto 58px;gap:12px;align-items:center;background:#fff;color:var(--ink);border:3px solid #b9c46a;border-radius:16px;padding:4px 14px;text-align:start;font-weight:700;font-size:18px;line-height:1.3}.q.now{border-color:#c92f27;box-shadow:0 0 0 3px #c92f27}.q small{font-size:15px;white-space:nowrap;text-align:center}.q small b{display:block;letter-spacing:2px;color:#c92f27;font-size:17px;line-height:1.1}.q i{font:400 30px/44px Lalezar;height:44px;border:3px solid var(--ink);border-radius:12px;text-align:center;background:#f3f6dc}
+.ansrow{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;width:100%}.wide .ansrow .ans{width:min(100%,250px);height:54px;font-size:30px}.ansrow .msg{order:5;flex-basis:100%;text-align:center;min-height:1.3em}
+/* المراية */
+.mir{position:relative;width:min(100%,680px);background:#fff;border:4px double var(--ink);border-radius:14px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;overflow:hidden}.wide:has(.people) .lcd{gap:9px}.wide:has(.people) p{max-width:none}.people button{min-height:0}.mir p,.wide .mir p{margin:0;height:50px;font-size:clamp(23px,3vw,31px);line-height:50px;font-weight:700;max-width:none;text-align:center;white-space:nowrap}.mir .back{transform:scaleX(-1)}.mir .glass{position:absolute;left:0;right:0;height:54px;background:linear-gradient(110deg,#cfeaf5,#f4fcff 45%,#bfe0ee);border-block:5px solid #7a4a22;overflow:hidden;cursor:grab}.mir .glass div{position:absolute;left:0;right:0}
+.people{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;width:100%}.people button{position:relative;background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:14px;padding:4px 2px 2px;font-weight:700;font-size:17px}.people svg{width:100%;height:clamp(70px,16vh,130px);display:block}.people .x{opacity:.45}.people .x::after{content:'';position:absolute;inset:8%;background:linear-gradient(45deg,transparent 47%,#c92f27 47% 53%,transparent 53%),linear-gradient(-45deg,transparent 47%,#c92f27 47% 53%,transparent 53%)}
 /* مرحلة الشفرة لازم تطلع كاملة بدون نزول */
 .tight .top h1{font-size:clamp(20px,2.4vw,28px)}.tight .top .clock{font-size:clamp(30px,3.6vw,44px)}.tight .sync{flex-basis:auto;order:-1}.tight .top h1{order:-2}#app.tight{gap:10px;padding-block:10px}.tight .top{gap:10px 14px}
 .secret .sy{flex:0 1 44px;min-width:0;width:auto}.wide .slot .ans{height:54px;font-size:28px}.wide .slot .msg{min-height:1.3em;font-size:15px;line-height:1.3}.wide p{font-size:18px}.wide .soft button{font-size:17px;min-height:40px;padding:2px 22px}
-@media(max-width:760px){.cipher{grid-template-columns:repeat(6,minmax(0,1fr));position:sticky;top:6px;z-index:3}.cipher div{min-height:36px;padding:1px;gap:3px}.cipher b{font-size:17px}.slots{grid-template-columns:repeat(min(var(--n),2),minmax(0,1fr))}.tight .steps{display:none}}
+@media(max-width:760px){.cipher{grid-template-columns:repeat(6,minmax(0,1fr));position:sticky;top:6px;z-index:3}.cipher div{min-height:36px;padding:1px;gap:3px}.cipher b{font-size:17px}.slots{grid-template-columns:repeat(min(var(--n),2),minmax(0,1fr))}.tight .steps{display:none}.call{grid-template-columns:1fr;justify-items:center}.nokia{height:470px}.q{font-size:16px;padding:4px 10px;grid-template-columns:minmax(0,1fr) auto 46px;gap:8px}.q i{font-size:26px;line-height:40px;height:40px}.people{grid-template-columns:repeat(4,minmax(0,1fr))}.people svg{height:86px}}
 </style></head><body><main id="app"></main>
 <script>
 /*DATA*/
@@ -65,6 +72,8 @@ const V = {
     const head = top(`<button class="btn" id="play">${running() ? 'إيقاف مؤقت' : used() ? 'كمّل' : 'ابدأ الوقت'}</button><button class="btn line" data-go="pin">الإعدادات</button>`) + `<div class="steps">${STAGES.map((x, i) => `<span class="${i < s ? 'done' : i === s ? 'on' : ''}">${i + 1}. ${x}</span>`).join('')}</div>`;
     if (cheer) return head + phone(`<h2>أحسنتم!</h2><div class="who">كملوا المرحلة ${NTH[s]}</div><div class="item">${s === 1 ? 'أوراق الشفرة' : 'ورقة المراية'}</div>`, `<button class="go" id="next" type="button">المرحلة ${NTH[s]}</button>`);
     const h = c.hints ? '<button id="hint" type="button">تلميح</button>' : '', box = (i, label, num) => `<form class="one" data-slot="${i}" style="display:contents"><input class="ans" id="a${i}" aria-label="${label}" ${num ? 'inputmode="numeric"' : ''} maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false"><div class="msg" id="m${i}" role="status"></div><button class="btn" id="b${i}">جرّبوا</button></form>`;
+    if (s === 0 && c.show) return head + phone(`<div class="call"><div class="qs"><p>جواب السؤال هو <b>الزر</b>. اضغطوه على الجوال بعدد الضغطات المكتوب، ويطلع الحرف.</p>${PHONE.questions.map(([q, , n], i) => `<button type="button" class="q" data-row="${i}"><span>${q}</span><small>${n === 1 ? 'ضغطة وحدة' : n === 2 ? 'ضغطتين' : n + ' ضغطات'}<b></b></small><i></i></button>`).join('')}<div class="ansrow">${box(0, 'كلمة الجوال')}</div>${hint ? `<p><b>تلميح: ${PHONE.hint}</b></p>` : ''}</div>${PHONE_SVG}</div>`, h, '#c92f27', 'wide');
+    if (s === 2 && c.show) return head + phone(`<p><b>وأخيرًا لقينا مين حيساعدنا!</b> اسحبوا المراية فوق الكلام عشان ينقرأ، واضغطوا على اللي ما ينطبق عليه الوصف عشان تشطبونه.</p><div class="mir" id="mir"><div class="back">${FRIEND.clues.map(x => `<p>${x}</p>`).join('')}</div><div class="glass" id="glass"><div>${FRIEND.clues.map(x => `<p>${x}</p>`).join('')}</div></div></div><div class="people">${PEOPLE.map(f => `<button type="button" data-x="${f.n}" aria-label="${f.name} رقم ${f.n}">${f.svg}${f.name}</button>`).join('')}</div><div class="ansrow"><b>رقم صاحبنا:</b>${box(NUM, 'رقم صاحبنا', 1)}</div>${hint ? `<p><b>تلميح: كل جملة تشطب ناس. اللي يبقى بدون شطب هو صاحبنا.</b></p>` : ''}`, h, '#11713f', 'wide');
     if (s === 0) return head + phone(`<h2>رسالة الجوال</h2><p>اكتبوا الكلمة اللي طلعت لكم من الجوال</p>${box(0, 'كلمة الجوال')}${hint ? `<p><b>تلميح: ${PHONE.hint}</b></p>` : ''}`, h);
     if (s === 2) return head + phone(`<h2>مين صاحبنا؟</h2><p>اقرأوا بالمراية، ودوروا على صاحبنا، واكتبوا رقم قميصه</p>${box(NUM, 'رقم صاحبنا', 1)}${hint ? `<p><b>تلميح: ${FRIEND.hint}</b></p>` : ''}`, h, '#11713f');
     return head + phone(`${c.show ? '' : '<h2>الشفرة السرية</h2>'}<p>${c.kids === 1 ? 'اكتبوا الكلمة اللي في ورقة الشفرة' : `${c.show ? 'كل واحد يفك رموزه من الجدول ويكتب كلمته.' : 'كل واحد يكتب كلمة ورقته.'} باقي ${left()} من ${c.kids}`}</p>${c.show ? `<div class="cipher">${Object.keys(CIPHER).map(l => `<div>${sym(l)}<b>${l}</b></div>`).join('')}</div>` : ''}<div class="slots" style="--n:${c.kids > 4 && !c.show ? 3 : c.kids}">${CODES.slice(0, c.kids).map((x, k) => { const i = k + 1; return `<div class="slot ${done(i) ? 'yes' : ''}" style="--c:${x.color}"><h3>شفرة ${i}</h3>${c.show ? `<div class="secret">${[...x.word].map(sym).join('')}</div>` : ''}${done(i) ? `<b class="num">${x.word}</b>` : box(i, 'كلمة شفرة ' + i)}</div>`; }).join('')}</div>${hint ? '<p><b>تلميح: دوّروا الرمز في الجدول، والحرف جنبه.</b></p>' : ''}`, h, '#1c58b8', c.show ? 'wide' : '');
@@ -78,7 +87,7 @@ const V = {
     <details><summary>اعرض الحلول</summary><p>الجوال: <b>${PHONE.word}</b></p><p>الشفرات: <b>${CODES.map((x, k) => `${k + 1} ${x.word}`).join('، ')}</b></p><p>المراية: <b>${FRIEND.n}</b> (${FRIEND.name})</p></details></section>
     <section><h3>اللعب</h3>${[['mins', 'مدة اللعبة بالدقائق', 1, 120], ['wait', 'ثواني الانتظار بعد الغلط', 0, 60], ['waitFriend', 'ثواني الانتظار في الرقم الأخير (أقل شي 15)', 15, 120]].map(([k, t, a, b]) => `<div class="row"><label for="${k}">${t}</label><input id="${k}" data-num="${k}" type="number" min="${a}" max="${b}" value="${c[k]}"></div>`).join('')}
     <div class="row"><label for="npin">رمز الإعدادات</label><input id="npin" inputmode="numeric" maxlength="8" value="${esc(c.pin)}"></div>
-    <div class="row"><label for="show">اعرض الشفرة في الموقع (للأونلاين)</label><input id="show" data-chk="show" type="checkbox" ${c.show ? 'checked' : ''}></div>
+    <div class="row"><label for="show">اعرض الألغاز في الموقع (للأونلاين)</label><input id="show" data-chk="show" type="checkbox" ${c.show ? 'checked' : ''}></div>
     <div class="row"><label for="hints">زر التلميح</label><input id="hints" data-chk="hints" type="checkbox" ${c.hints ? 'checked' : ''}></div><div class="row"><label for="sound">الأصوات</label><input id="sound" data-chk="sound" type="checkbox" ${c.sound ? 'checked' : ''}></div></section></div></div>`;
   },
 };
@@ -87,12 +96,36 @@ function draw(force) {
   const s = sig(); if (s === drawn && !force) return;
   const a = document.activeElement, typing = view === 'settings' && a && /INPUT/.test(a.tagName) && a.type !== 'checkbox'; if (typing && !force) return;
   const vals = [...app.querySelectorAll('.ans')].map(x => [x.id, x.value]), id = a && a.id, open = !!$('details[open]'), y = window.scrollY;
-  app.innerHTML = V[live ? view : 'wait'](); drawn = s; app.classList.toggle('tight', !!$('.cipher'));
+  app.innerHTML = V[live ? view : 'wait'](); drawn = s; app.classList.toggle('tight', !!$('.wide')); paint();
   vals.forEach(([k, v]) => { const x = document.getElementById(k); if (x) x.value = v; });
   if (open && $('details')) $('details').open = true;
-  const f = (id && document.getElementById(id)) || (stage() !== 1 && $('.ans')) || null; if (f) f.focus({ preventScroll: true });
+  const f = (id && document.getElementById(id)) || (stage() !== 1 && !cfg().show && $('.ans')) || null; if (f) f.focus({ preventScroll: true });
   window.scrollTo(0, y); tick();
 }
+// ---------- الجوال والمراية: شغل كل جهاز لحاله، وأول جواب صح ينقل الكل ----------
+let ph, mirY, gone; const freshLocal = () => { ph = { row: 0, key: '', n: 0, L: PHONE.questions.map(() => ''), hold: 0 }; mirY = 104; gone = new Set(); }; freshLocal();
+function paint() {
+  const rows = app.querySelectorAll('[data-row]');
+  if (rows.length) {
+    rows.forEach((r, i) => { const on = i === ph.row, need = PHONE.questions[i][2]; r.classList.toggle('now', on); r.querySelector('i').textContent = ph.L[i]; r.querySelector('small b').textContent = on ? '●'.repeat(ph.n) + '○'.repeat(need - ph.n) : ''; });
+    $('#a0').value = ph.L.join(''); const t = app.querySelectorAll('.nokia .s'); t[0].textContent = ph.L.join('') || 'رسالة جديدة'; t[1].textContent = ph.row < 0 ? 'جرّبوا!' : 'اقرأ';
+  }
+  const g = $('#glass'); if (g) { g.style.top = mirY + 'px'; g.firstElementChild.style.top = -mirY - 5 + 'px'; app.querySelectorAll('[data-x]').forEach(b => { const x = gone.has(+b.dataset.x); b.classList.toggle('x', x); b.setAttribute('aria-pressed', x); }); }
+}
+function press(k) {
+  if (Date.now() < ph.hold) return; // ضغطة زايدة بعد ما يطلع الحرف ما تنحسب
+  if (k === 'C') { const i = ph.row < 0 ? ph.L.length - 1 : ph.L[ph.row] || !ph.row ? ph.row : ph.row - 1; ph.L[i] = ''; ph.row = i; ph.key = ''; ph.n = 0; beep(300); return paint(); }
+  if (ph.row < 0) return; if (!KEYS[k]) return beep(180);
+  if (ph.key !== k) { ph.key = k; ph.n = 0; }
+  ph.n++; ph.L[ph.row] = KEYS[k][(ph.n - 1) % KEYS[k].length]; beep(500 + 60 * k);
+  if (ph.n >= PHONE.questions[ph.row][2]) { const r = ph.row, next = ph.L.findIndex((x, i) => i > r && !x); ph.row = next >= 0 ? next : ph.L.indexOf(''); ph.key = ''; ph.n = 0; ph.hold = Date.now() + 450; }
+  paint();
+}
+let drag = false;
+const slide = e => { const m = $('#mir'); if (!m) return; const r = m.getBoundingClientRect(); mirY = Math.max(0, Math.min(r.height - 72, e.clientY - r.top - 32)); paint(); };
+app.addEventListener('pointerdown', e => { const k = e.target.closest('[data-k]'); if (k) { e.preventDefault(); return press(k.dataset.k); } if (e.target.closest('#mir')) { drag = true; slide(e); } });
+addEventListener('pointermove', e => { if (drag) slide(e); }); for (const x of ['pointerup', 'pointercancel']) addEventListener(x, () => { drag = false; });
+
 function go(v) { view = v; hint = false; if (v !== 'settings') sure = false; draw(true); window.scrollTo(0, 0); }
 function tick() {
   const y = $('#sync'); if (y) { const bad = live && window.KANZ_API && (cached || navigator.onLine === false), t = !window.KANZ_API ? 'هذا الجهاز بس' : bad ? 'النت ضعيف، نحفظ أول ما يرجع' : 'متزامن مع كل الأجهزة'; if (y.textContent !== t) y.textContent = t; y.className = 'sync ' + (!window.KANZ_API ? '' : bad ? 'bad' : 'ok'); }
@@ -106,7 +139,7 @@ db.collection('game').onSnapshot(q => {
   docs = Object.fromEntries(q.docs.map(x => [x.id, x.data()]));
   const s = stage(), r = run().id;
   if (!live) live = true;
-  else if (r !== runWas) { cheer = 0; hint = false; msgs = {}; rang = false; }
+  else if (r !== runWas) { cheer = 0; hint = false; msgs = {}; rang = false; freshLocal(); }
   else if (s > stageWas) { hint = false; msgs = {}; cheer = s < 3 ? 1 : 0; if (s === 3 && view !== 'settings') { view = 'game'; beep(523, 659, 784, 1047, 1319, 1568); } }
   else if (s < stageWas) cheer = 0;
   stageWas = s; runWas = r; draw();
@@ -124,13 +157,15 @@ app.addEventListener('submit', e => {
   else if (i === NUM) { const d = flat(v).replace(/\D/g, ''); hit = (d ? d === String(FRIEND.n) : is(v, FRIEND.name) || is(v, 'ثلاثة')) ? NUM : -1; }
   else hit = CODES.slice(0, cfg().kids).findIndex(c => is(v, c.word)) + 1 || -1; // لو كتب كلمته في خانة غيره تنحسب له في خانتها
   x.value = '';
-  if (hit < 0) return wrong(i);
+  if (hit < 0) { paint(); return wrong(i); }
   msgs[i] = ''; if (done(hit)) { msgs[i] = 'هذي الكلمة انكتبت خلاص'; return tick(); }
   beep(523, 659, 784, 1047); solve(hit);
 });
 app.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
   if (d.go) go(d.go);
+  else if (d.row) { ph.row = +d.row; ph.key = ''; ph.n = 0; paint(); }
+  else if (d.x) { const n = +d.x; gone.has(n) ? gone.delete(n) : gone.add(n); paint(); }
   else if (b.id === 'play') { running() ? pause() : (start(), beep(784, 1047)); draw(); }
   else if (b.id === 'next') { cheer = 0; draw(); }
   else if (b.id === 'hint') { hint = !hint; draw(); }

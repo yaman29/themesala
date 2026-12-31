@@ -16,7 +16,7 @@ function phone(t) {
   // رسم على شكل نوكيا 3310 بأزرار عربية
   const key = (d, i) => {
     const x = 92 + (i % 3) * 148, y = 566 + Math.floor(i / 3) * 104 + (i % 3 === 1 ? 14 : 0), L = [...(KEYPAD[d] || '')];
-    return `<g transform="translate(${x} ${y})"><rect x="-68" y="-40" width="136" height="88" rx="38" fill="#000" opacity=".45"/><rect x="-68" y="-45" width="136" height="88" rx="38" fill="url(#k)" stroke="#111" stroke-width="2.5"/><path d="M-44-37H44" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+    return `<g data-k="${d}" transform="translate(${x} ${y})"><rect x="-68" y="-40" width="136" height="88" rx="38" fill="#000" opacity=".45"/><rect x="-68" y="-45" width="136" height="88" rx="38" fill="url(#k)" stroke="#111" stroke-width="2.5"/><path d="M-44-37H44" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
     <text y="${L.length ? -9 : 13}" class="d">${d}</text>${L.length ? `<text y="22" class="l" direction="rtl" style="font-size:${d === 4 ? 23 : d === 8 ? 26 : 30}px;word-spacing:${d === 4 || d === 8 ? -3 : 0}px">${L.join('\u00a0')}</text>` : ''}${d === 1 ? '<path d="M-16 24v7h32v-7" fill="none" stroke="#222" stroke-width="3"/>' : ''}</g>`;
   };
   return `<svg class="nokia" viewBox="0 0 480 1030"><defs>
@@ -35,7 +35,7 @@ function phone(t) {
   <g fill="none" stroke="#1c2410" stroke-width="5" stroke-linejoin="round"><path d="M204 166h72v44h-72zM204 166l36 26 36-26"/></g>
   <text x="240" y="252" class="s">رسالة جديدة</text><text x="240" y="284" class="s2">من: صاحب الكنز</text><text x="240" y="326" class="s">اقرأ</text>
   <path d="M176 440q64-22 128 0 14 26 0 40-64 20-128 0-14-14 0-40z" fill="url(#m)" stroke="#111" stroke-width="4"/><path d="M206 460h68" stroke="#2456a8" stroke-width="7" stroke-linecap="round"/>
-  <rect x="70" y="432" width="84" height="46" rx="23" fill="url(#k)" stroke="#111" stroke-width="3"/><text x="112" y="466" class="c">C</text>
+  <g data-k="C"><rect x="70" y="432" width="84" height="46" rx="23" fill="url(#k)" stroke="#111" stroke-width="3"/><text x="112" y="466" class="c">C</text></g>
   <path d="M352 426q56 0 56 30t-56 30-34-30 34-30z" fill="url(#k)" stroke="#111" stroke-width="3"/><path d="M348 450l12-13 12 13zM348 462l12 13 12-13z" fill="#222"/>
   ${[1, 2, 3, 4, 5, 6, 7, 8, 9, '*', 0, '#'].map(key).join('')}
   <circle cx="240" cy="990" r="5" fill="#0d0d0d"/></svg>`;
@@ -185,7 +185,7 @@ header h1{font-size:30pt;text-align:center}.tag{font-weight:700}.tag b{font-fami
 
 const doc = b => `<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="utf-8"><style>/*FONTS*/${CSS}</style><body>${b}</body></html>`;
 module.exports = {
-  parts: { head, page, boxes, person, p1, mapFor, ABC, CSS }, // تستخدمها نسخة الفريق الواحد
+  parts: { head, page, boxes, person, phone, p1, mapFor, ABC, CSS }, // تستخدمها نسخة الفريق الواحد
   students: doc(TEAMS.map((t, i) => p1(t) + p2(t, i) + p3(t) + p4(t)).join('')),
   guide: doc(guide), flow: doc(flow),
 };

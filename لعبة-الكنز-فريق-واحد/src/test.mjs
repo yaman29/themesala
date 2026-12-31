@@ -27,7 +27,11 @@ if (!live) { // النسخة بدون إنترنت
     assert(await f.evaluate(() => document.documentElement.scrollHeight <= innerHeight && [...document.querySelectorAll('.slot, .cipher div')].every(e => e.scrollWidth <= e.clientWidth + 1)), 'مقاس ' + n); }
   await settings(f); await f.click('#show'); await f.click('[data-go=game]'); assert.equal(await f.locator('.cipher').count(), 0); assert.equal(await slots(f), 6); await settings(f); await f.click('#show'); await f.click('[data-go=game]'); assert.equal(await f.locator('.cipher').count(), 1);
   await round(f, 3);
-  await f.reload(); await has(f, 'كفو! وصلتوا للكنز'); await kids(f, 4, true); await has(f, 'رسالة الجوال');
+  // الجوال بالأزرار، والمراية والشطب
+  await kids(f, 1, true); const press = async (k, n) => { for (let i = 0; i < n; i++) await f.click(`[data-k="${k}"]`); await f.waitForTimeout(480); };
+  await press(8, 5); await press(2, 1); await f.click('[data-row="1"]'); await press(8, 1); await press(2, 2); await press(3, 1); await press(6, 2); assert.equal(await f.inputValue('#a0'), 'مفتاح'); await f.click('#b0'); await f.click('#next'); await type(f, 1, 'خاتم'); await f.click('#next');
+  assert.equal(await f.locator('.people button').count(), 8); await f.click('[data-x="1"]'); assert.equal(await f.locator('.people .x').count(), 1); for (const y of [30, 80, 130]) await f.locator('#mir').click({ position: { x: 200, y } }); assert(await f.evaluate(() => document.documentElement.scrollHeight <= innerHeight), 'المراية طويلة'); await type(f, 7, '3'); await has(f, 'كفو');
+  await f.reload(); await has(f, 'كفو! وصلتوا للكنز'); await kids(f, 4, true); await has(f, 'جواب السؤال هو');
 }
 const [x, y, z] = await Promise.all([1, 2, 3].map(() => dev(base + '/one/'))); for (const p of [x, y, z]) await has(p, 'متزامن مع كل الأجهزة');
 await kids(x, 4, true); await new Promise(r => setTimeout(r, 2500)); await x.click('#play'); await y.waitForFunction(() => document.querySelector('#play').textContent === 'إيقاف مؤقت'); if (shots) await x.screenshot({ path: shots + '/k1.png' });
@@ -43,6 +47,6 @@ await kids(y, 3); await has(z, 'باقي 1 من 3'); assert.equal(await slots(z)
 await x.waitForFunction(() => !document.querySelector('#b3').disabled); await type(x, 3, 'حصان'); await has(x, 'باقي 1 من 4'); down = false; await has(y, 'باقي 1 من 4'); await y.reload(); await has(y, 'باقي 1 من 4'); await type(y, 4, 'البحار');
 for (const p of [x, y, z]) { await has(p, 'كملوا المرحلة الثالثة'); await p.click('#next'); } if (shots) await x.screenshot({ path: shots + '/k4.png' });
 await type(z, 7, '4'); await has(x, 'جرّبوا بعد 1'); await has(y, 'جرّبوا بعد 1'); assert(await y.isDisabled('#b7')); await x.waitForFunction(() => !document.querySelector('#b7').disabled, null, { timeout: 17000 }); await type(x, 7, '3'); for (const p of [x, y, z]) await has(p, 'كفو! وصلتوا للكنز'); if (shots) { await x.waitForTimeout(900); await x.screenshot({ path: shots + '/k5.png' }); }
-await kids(z, 4, true); for (const p of [x, y, z]) { await has(p, 'رسالة الجوال'); assert.equal(await p.textContent('#clock'), '20:00'); }
+await kids(z, 4, true); for (const p of [x, y, z]) { await has(p, 'جواب السؤال هو'); assert.equal(await p.textContent('#clock'), '20:00'); }
 for (const w of [360, 700]) { await x.setViewportSize({ width: w, height: 760 }); assert(await x.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); }
 if (!live) assert.deepEqual(Object.keys(store), ['game-one-v1']); assert.deepEqual(er, []); console.log('فريق واحد: كل شيء سليم'); process.exit(0);
