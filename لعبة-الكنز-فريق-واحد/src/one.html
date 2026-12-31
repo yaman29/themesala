@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<title>لعبة البحث عن الكنز</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/*FONTS*/
+/*BASE*/
+.stage{align-items:start}.big{width:100%}.slots{grid-template-columns:repeat(var(--n),minmax(0,1fr))}.big:has(.slots){max-width:1000px}.big:has(.slots) .lcd{min-height:0;gap:10px}.slot .msg{min-height:1.4em}@media(max-width:760px){.slots{grid-template-columns:repeat(min(var(--n),2),minmax(0,1fr))}}
+.steps{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.steps span{border:3px solid var(--ink);border-radius:99px;padding:2px 18px;font-weight:700}.steps .on{background:var(--ink);color:var(--lcd)}.steps .done{background:#11713f;color:#fff;border-color:#11713f}
+.kids{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.kids button{font:400 34px/1 Lalezar;min-height:68px;border:4px solid var(--ink);border-radius:16px;background:#fff;color:var(--ink)}.kids .on{background:var(--ink);color:var(--lcd)}
+.slot .ans{width:100%;font-size:32px;height:64px}.slot .num{font-size:38px}
+</style></head><body><main id="app"></main>
+<script>
+/*DATA*/
+</script>
+<script>
+{
+const $ = s => document.querySelector(s), app = $('#app'), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+let skew = 0; const now = () => Date.now() + skew;
+/*NORM*/
+/*SYNC*/
+// ---------- الحالة ----------
+// word0 الجوال، word1..6 كلمة كل ورقة شفرة، word7 الرقم الأخير. كل وحدة مستند لحاله ينكتب مرة وحدة، فما يتعارض جهازين.
+// المرحلة تنحسب من المستندات وعدد الطلاب، فتغيير العدد وسط اللعب ياخذ مفعوله على طول.
+const NUM = 7, MAX = CODES.length;
+let docs = {}, live = false, cached = false, view = 'game', cheer = 0, hint = false, sure = false, drawn = '', stageWas = -1, runWas = '', slow = false, msgs = {}, rang = false;
+const db = webDb(window.KANZ_API || null), put = (k, d) => db.doc('game/' + k).set(d);
+const int = (x, a, b, d) => Number.isFinite(x) ? Math.min(b, Math.max(a, Math.round(x))) : d;
+const cfg = () => { const c = docs.cfg || {}; return { kids: int(c.kids, 1, MAX, GAME.kids), mins: int(c.mins, 1, 120, GAME.mins), wait: int(c.wait, 0, 60, GAME.wait), waitFriend: int(c.waitFriend, 15, 120, GAME.waitFriend), hints: c.hints !== false, sound: c.sound !== false, pin: typeof c.pin === 'string' && c.pin.trim() ? c.pin.slice(0, 8) : '1234' }; };
+const setCfg = x => put('cfg', { ...cfg(), ...x });
+const run = () => { const r = docs.run || {}; return { id: typeof r.id === 'string' ? r.id : 'first', used: int(r.used, 0, 864e5, 0), startedAt: int(r.startedAt, 0, 9e15, 0) }; };
+const mine = k => { const d = docs[k]; return d && d.run === run().id ? d : null; };
+const done = i => { const d = mine('word' + i); return !!d && d.ok === true; };
+const left = () => { let n = 0; for (let i = 1; i <= cfg().kids; i++) if (!done(i)) n++; return n; };
+const stage = () => !done(0) ? 0 : left() ? 1 : !done(NUM) ? 2 : 3;
+const used = () => { const r = run(), w = stage() === 3 ? int(mine('word' + NUM).at, 0, 9e15, 0) : now(); return r.used + (r.startedAt ? Math.max(0, w - r.startedAt) : 0); };
+const running = () => !!run().startedAt && stage() < 3;
+const start = () => { if (!run().startedAt && stage() < 3) put('run', { ...run(), startedAt: now() }); };
+const pause = () => put('run', { ...run(), used: used(), startedAt: 0 });
+const solve = i => { if (!used()) start(); put('word' + i, { run: run().id, ok: true, at: now() }); };
+const until = i => { const d = mine('lock' + i); return d ? Math.min(int(d.until, 0, 9e15, 0), now() + int(d.secs, 0, 120, 0) * 1000) : 0; };
+
+let ac;
+function beep(...f) { if (!cfg().sound) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); f.forEach((x, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .13; o.type = 'square'; o.frequency.value = x; g.gain.setValueAtTime(.07, t); g.gain.linearRampToValueAtTime(0, t + .12); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .13); }); } catch (e) {} }
+
+// ---------- الشاشات ----------
+const fmt = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+const STAGES = ['الجوال', 'الشفرة', 'المراية'], NTH = ['الأولى', 'الثانية', 'الثالثة'];
+const top = (x = '') => `<div class="top"><h1>${GAME.title}</h1><div class="clock" id="clock" role="timer" aria-label="الوقت الباقي"></div>${x}<div class="sync" id="sync" role="status"></div></div>`;
+const phone = (inner, soft, c = '#c92f27') => `<div class="stage"><div class="phone big" style="--c:${c}"><span class="ear"></span><div class="lcd" id="lcd">${inner}</div><div class="soft">${soft}</div></div></div>`;
+const chest = GAME.hero;
+const V = {
+  wait: () => `<div class="win">${chest}<h1>${GAME.title}</h1><p>${slow ? 'الاتصال متأخر. تأكد من النت، أو حدّث الصفحة.' : 'نتصل بباقي الأجهزة'}</p></div>`,
+  game() {
+    const s = stage(), c = cfg();
+    if (s === 3) return `<div class="win opened">${chest}<h2>كفو! وصلتوا للكنز</h2><p>وصلتوا في ${fmt(used())} دقيقة</p><button class="btn line" data-go="pin">الإعدادات</button></div>` + Array.from({ length: 40 }, (_, i) => `<span class="bit" style="left:${(i * 37) % 100}%;background:${['#c92f27', '#1c58b8', '#11713f', '#ffb81c'][i % 4]};animation-delay:${-(i * .37) % 4}s"></span>`).join('');
+    const head = top(`<button class="btn" id="play">${running() ? 'إيقاف مؤقت' : used() ? 'كمّل' : 'ابدأ الوقت'}</button><button class="btn line" data-go="pin">الإعدادات</button>`) + `<div class="steps">${STAGES.map((x, i) => `<span class="${i < s ? 'done' : i === s ? 'on' : ''}">${i + 1}. ${x}</span>`).join('')}</div>`;
+    if (cheer) return head + phone(`<h2>أحسنتم!</h2><div class="who">كملوا المرحلة ${NTH[s]}</div><div class="item">${s === 1 ? 'أوراق الشفرة' : 'ورقة المراية'}</div>`, `<button class="go" id="next" type="button">المرحلة ${NTH[s]}</button>`);
+    const h = c.hints ? '<button id="hint" type="button">تلميح</button>' : '', box = (i, label, num) => `<form class="one" data-slot="${i}" style="display:contents"><input class="ans" id="a${i}" aria-label="${label}" ${num ? 'inputmode="numeric"' : ''} maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false"><div class="msg" id="m${i}" role="status"></div><button class="btn" id="b${i}">جرّبوا</button></form>`;
+    if (s === 0) return head + phone(`<h2>رسالة الجوال</h2><p>اكتبوا الكلمة اللي طلعت لكم من الجوال</p>${box(0, 'كلمة الجوال')}${hint ? `<p><b>تلميح: ${PHONE.hint}</b></p>` : ''}`, h);
+    if (s === 2) return head + phone(`<h2>مين صاحبنا؟</h2><p>اقرأوا بالمراية، ودوروا على صاحبنا، واكتبوا رقم قميصه</p>${box(NUM, 'رقم صاحبنا', 1)}${hint ? `<p><b>تلميح: ${FRIEND.hint}</b></p>` : ''}`, h, '#11713f');
+    return head + phone(`<h2>الشفرة السرية</h2><p>${c.kids === 1 ? 'اكتبوا الكلمة اللي في ورقة الشفرة' : `كل واحد يكتب كلمة ورقته. باقي ${left()} من ${c.kids}`}</p><div class="slots" style="--n:${c.kids > 4 ? 3 : c.kids}">${CODES.slice(0, c.kids).map((x, k) => { const i = k + 1; return `<div class="slot ${done(i) ? 'yes' : ''}" style="--c:${x.color}"><h3>شفرة ${i}</h3>${done(i) ? `<b class="num">${x.word}</b>` : box(i, 'كلمة شفرة ' + i)}</div>`; }).join('')}</div>${hint ? '<p><b>تلميح: دوّروا الرمز في الجدول، والحرف جنبه.</b></p>' : ''}`, h, '#1c58b8');
+  },
+  pin: () => top('<button class="btn line" data-go="game">رجوع</button>') + `<div class="stage"><form id="pinf" class="lcd" style="padding:32px;width:min(100%,440px)"><h2>إعدادات الأستاذ</h2><label for="pin">الرمز السري</label><input class="ans" id="pin" type="password" inputmode="numeric" autocomplete="off"><div class="msg bad" id="pm" role="status"></div><button class="btn">دخول</button></form></div>`,
+  settings() {
+    const c = cfg();
+    return top('<button class="btn" data-go="game">تم</button>') + `<div class="set"><section><h3>كم طالب؟</h3><p>كل طالب له ورقة شفرة وكلمة. وزّع الأوراق من شفرة 1 إلى شفرة ${c.kids}، والمطلوب منهم <b>${c.kids === 1 ? 'كلمة وحدة' : c.kids === 2 ? 'كلمتين' : c.kids + ' كلمات'}</b>.</p><div class="kids">${CODES.map((_, k) => `<button data-kids="${k + 1}" class="${k + 1 === c.kids ? 'on' : ''}" aria-pressed="${k + 1 === c.kids}">${k + 1}</button>`).join('')}</div></section>
+    <section><h3>لعبة جديدة</h3><p>يرجع كل شيء للبداية، ويبقى عدد الطلاب والإعدادات.</p><div class="acts"><button class="btn red" id="reset">${sure ? 'متأكد؟ اضغط مرة ثانية' : 'ابدأ لعبة جديدة'}</button></div></section>
+    <div class="cols"><section><h3>لو علّقوا</h3><p>اضغط على أي خطوة عشان تنحسب محلولة، واضغطها مرة ثانية عشان ترجع.</p><div class="acts">${[0, ...CODES.slice(0, c.kids).map((_, k) => k + 1), NUM].map(i => `<button class="btn ${done(i) ? '' : 'line'}" data-solve="${i}">${done(i) ? '✓ ' : ''}${i === 0 ? 'الجوال' : i === NUM ? 'الرقم' : 'شفرة ' + i}</button>`).join('')}</div>
+    <details><summary>اعرض الحلول</summary><p>الجوال: <b>${PHONE.word}</b></p><p>الشفرات: <b>${CODES.map((x, k) => `${k + 1} ${x.word}`).join('، ')}</b></p><p>المراية: <b>${FRIEND.n}</b> (${FRIEND.name})</p></details></section>
+    <section><h3>اللعب</h3>${[['mins', 'مدة اللعبة بالدقائق', 1, 120], ['wait', 'ثواني الانتظار بعد الغلط', 0, 60], ['waitFriend', 'ثواني الانتظار في الرقم الأخير (أقل شي 15)', 15, 120]].map(([k, t, a, b]) => `<div class="row"><label for="${k}">${t}</label><input id="${k}" data-num="${k}" type="number" min="${a}" max="${b}" value="${c[k]}"></div>`).join('')}
+    <div class="row"><label for="npin">رمز الإعدادات</label><input id="npin" inputmode="numeric" maxlength="8" value="${esc(c.pin)}"></div>
+    <div class="row"><label for="hints">زر التلميح</label><input id="hints" data-chk="hints" type="checkbox" ${c.hints ? 'checked' : ''}></div><div class="row"><label for="sound">الأصوات</label><input id="sound" data-chk="sound" type="checkbox" ${c.sound ? 'checked' : ''}></div></section></div></div>`;
+  },
+};
+const sig = () => { const c = cfg(), v = live ? view : 'wait'; return v === 'wait' ? 'wait' + slow : v === 'pin' ? 'pin' : v === 'settings' ? JSON.stringify([c, sure, Array.from({ length: 8 }, (_, i) => done(i))]) : JSON.stringify([stage(), cheer, hint, c.hints, c.kids, running(), used() > 0, Array.from({ length: 8 }, (_, i) => done(i))]); };
+function draw(force) {
+  const s = sig(); if (s === drawn && !force) return;
+  const a = document.activeElement, typing = view === 'settings' && a && /INPUT/.test(a.tagName) && a.type !== 'checkbox'; if (typing && !force) return;
+  const vals = [...app.querySelectorAll('.ans')].map(x => [x.id, x.value]), id = a && a.id, open = !!$('details[open]'), y = window.scrollY;
+  app.innerHTML = V[live ? view : 'wait'](); drawn = s;
+  vals.forEach(([k, v]) => { const x = document.getElementById(k); if (x) x.value = v; });
+  if (open && $('details')) $('details').open = true;
+  const f = (id && document.getElementById(id)) || (stage() !== 1 && $('.ans')) || null; if (f) f.focus({ preventScroll: true });
+  window.scrollTo(0, y); tick();
+}
+function go(v) { view = v; hint = false; if (v !== 'settings') sure = false; draw(true); window.scrollTo(0, 0); }
+function tick() {
+  const y = $('#sync'); if (y) { const bad = live && window.KANZ_API && (cached || navigator.onLine === false), t = !window.KANZ_API ? 'هذا الجهاز بس' : bad ? 'النت ضعيف، نحفظ أول ما يرجع' : 'متزامن مع كل الأجهزة'; if (y.textContent !== t) y.textContent = t; y.className = 'sync ' + (!window.KANZ_API ? '' : bad ? 'bad' : 'ok'); }
+  const c = $('#clock'); if (c) { const l = cfg().mins * 60000 - used(); c.textContent = fmt(l); c.classList.toggle('low', l < 120000); if (l <= 0 && running() && !rang) { rang = true; beep(440, 330, 262); } }
+  for (let i = 0; i <= NUM; i++) { const m = $('#m' + i), b = $('#b' + i); if (!m) continue; const s = Math.ceil((until(i) - now()) / 1000); b.disabled = s > 0; const t = s > 0 ? `مو صحيح. جرّبوا بعد ${s}` : msgs[i] || ''; if (m.textContent !== t) m.textContent = t; m.className = 'msg' + (t ? ' bad' : ''); }
+}
+setInterval(() => { draw(); tick(); }, 250);
+
+db.collection('game').onSnapshot(q => {
+  cached = q.metadata.fromCache; if (!live && cached) return;
+  docs = Object.fromEntries(q.docs.map(x => [x.id, x.data()]));
+  const s = stage(), r = run().id;
+  if (!live) live = true;
+  else if (r !== runWas) { cheer = 0; hint = false; msgs = {}; rang = false; }
+  else if (s > stageWas) { hint = false; msgs = {}; cheer = s < 3 ? 1 : 0; if (s === 3 && view !== 'settings') { view = 'game'; beep(523, 659, 784, 1047, 1319, 1568); } }
+  else if (s < stageWas) cheer = 0;
+  stageWas = s; runWas = r; draw();
+});
+setTimeout(() => { slow = true; draw(); }, 12000);
+
+const tries = v => [v, ...String(v).split(/\s+/)].map(norm).filter(Boolean), is = (v, w) => tries(v).includes(norm(w));
+function wrong(i) { beep(220, 165); msgs[i] = 'جرّبوا مرة ثانية'; const secs = i === NUM ? cfg().waitFriend : cfg().wait; put('lock' + i, { run: run().id, until: now() + secs * 1000, secs }); const l = $('#lcd'); if (l) { l.classList.remove('shake'); void l.offsetWidth; l.classList.add('shake'); } tick(); }
+app.addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.id === 'pinf') { if ($('#pin').value === cfg().pin) go('settings'); else { $('#pm').textContent = 'الرمز غلط'; $('#pin').value = ''; } return; }
+  const i = +e.target.dataset.slot, x = $('#a' + i), v = x.value; if (!v.trim() || until(i) > now() || done(i)) return;
+  let hit = -1;
+  if (i === 0) hit = is(v, PHONE.word) ? 0 : -1;
+  else if (i === NUM) { const d = flat(v).replace(/\D/g, ''); hit = (d ? d === String(FRIEND.n) : is(v, FRIEND.name) || is(v, 'ثلاثة')) ? NUM : -1; }
+  else hit = CODES.slice(0, cfg().kids).findIndex(c => is(v, c.word)) + 1 || -1; // لو كتب كلمته في خانة غيره تنحسب له في خانتها
+  x.value = '';
+  if (hit < 0) return wrong(i);
+  msgs[i] = ''; if (done(hit)) { msgs[i] = 'هذي الكلمة انكتبت خلاص'; return tick(); }
+  beep(523, 659, 784, 1047); solve(hit);
+});
+app.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
+  if (d.go) go(d.go);
+  else if (b.id === 'play') { running() ? pause() : (start(), beep(784, 1047)); draw(); }
+  else if (b.id === 'next') { cheer = 0; draw(); }
+  else if (b.id === 'hint') { hint = !hint; draw(); }
+  else if (d.kids) { setCfg({ kids: +d.kids }); draw(); }
+  else if (d.solve) { const i = +d.solve; done(i) ? put('word' + i, { run: run().id, ok: false, at: 0 }) : solve(i); draw(); }
+  else if (b.id === 'reset') { if (!sure) { sure = true; draw(); } else { put('run', { id: now().toString(36) + Math.random().toString(36).slice(2, 7), used: 0, startedAt: 0 }); go('game'); } }
+});
+app.addEventListener('input', e => {
+  const x = e.target, d = x.dataset;
+  if (d.num) { const n = parseInt(x.value, 10); if (Number.isFinite(n) && n >= +x.min && n <= +x.max) setCfg({ [d.num]: n }); }
+  else if (d.chk) setCfg({ [d.chk]: x.checked });
+  else if (x.id === 'npin' && x.value.trim()) setCfg({ pin: x.value.trim() });
+  if (d.num || d.chk || x.id === 'npin') drawn = sig();
+});
+draw();
+}
+</script></body></html>

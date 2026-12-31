@@ -273,6 +273,7 @@ function webDb(url) {
     cb({ metadata: { fromCache: !ok }, docs: Object.entries(docs).map(([id, x]) => ({ id, data: () => x.d })) });
   };
   async function sync() {
+    if (!url) { ok = true; return emit(); } // نسخة بدون إنترنت
     clearTimeout(timer); if (busy) { soon = true; return; } busy = true; soon = false;
     const send = Object.fromEntries(Object.entries(docs).filter(([k, x]) => newer(x, srv[k]))), t0 = Date.now(), stop = new AbortController(), cut = setTimeout(() => stop.abort(), 8000);
     try {

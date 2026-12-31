@@ -185,6 +185,7 @@ header h1{font-size:30pt;text-align:center}.tag{font-weight:700}.tag b{font-fami
 
 const doc = b => `<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="utf-8"><style>/*FONTS*/${CSS}</style><body>${b}</body></html>`;
 module.exports = {
+  parts: { head, page, boxes, person, p1, mapFor, ABC, CSS }, // تستخدمها نسخة الفريق الواحد
   students: doc(TEAMS.map((t, i) => p1(t) + p2(t, i) + p3(t) + p4(t)).join('')),
   guide: doc(guide), flow: doc(flow),
 };
