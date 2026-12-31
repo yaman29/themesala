@@ -13,7 +13,7 @@ const T = fs.readFileSync(path.join(K, 'dashboard.html'), 'utf8'), cut = (a, b) 
   }
   await br.close();
   // التنسيق والمزامنة ومطابقة الكتابة من قالب اللعبة الأصلية
-  const hero = require(path.join(K, 'data.js')).GAME.hero, data = fs.readFileSync(path.join(__dirname, 'data.js'), 'utf8').replace(/\nif \(typeof module[^\n]*/, '') + '\nGAME.hero = `' + hero + '`;';
+  const hero = require(path.join(K, 'data.js')).GAME.hero, data = fs.readFileSync(path.join(__dirname, 'data.js'), 'utf8').replace(/\nif \(typeof module[^\n]*/, '') + '\nGAME.hero = `' + hero + '`;\n// حرف ← رسمة رمزه، نفس جدول الأوراق\nconst CIPHER = ' + JSON.stringify(P.CIPHER) + ';';
   const html = fs.readFileSync(path.join(__dirname, 'one.html'), 'utf8').replace('/*FONTS*/', () => fonts).replace('/*BASE*/', () => cut(':root{', '</style>').replace('/*THEME*/', '')).replace('/*DATA*/', () => data)
     .replace('/*NORM*/', () => cut('const flat = ', 'function right(')).replace('/*SYNC*/', () => cut('function webDb(', 'function connect('));
   fs.writeFileSync(path.join(out, 'داشبورد-فريق-واحد.html'), html);

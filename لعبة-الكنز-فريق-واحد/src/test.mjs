@@ -22,6 +22,11 @@ async function round(p, n) { // جولة كاملة على جهاز واحد
 }
 if (!live) { // النسخة بدون إنترنت
   const f = await dev('file://' + decodeURI(new URL('../داشبورد-فريق-واحد.html', import.meta.url).pathname)); await has(f, 'هذا الجهاز بس'); for (const n of [1, 2, 3, 4, 5, 6]) await round(f, n);
+  // كل الأعداد تطلع كاملة بدون نزول ولا تداخل، وخيار إخفاء الشفرة يشتغل
+  await f.setViewportSize({ width: 1280, height: 720 }); for (const n of [1, 2, 3, 4, 5, 6]) { await kids(f, n, true); await type(f, 0, 'مفتاح'); await f.click('#next'); assert.equal(await f.locator('.secret').count(), n);
+    assert(await f.evaluate(() => document.documentElement.scrollHeight <= innerHeight && [...document.querySelectorAll('.slot, .cipher div')].every(e => e.scrollWidth <= e.clientWidth + 1)), 'مقاس ' + n); }
+  await settings(f); await f.click('#show'); await f.click('[data-go=game]'); assert.equal(await f.locator('.cipher').count(), 0); assert.equal(await slots(f), 6); await settings(f); await f.click('#show'); await f.click('[data-go=game]'); assert.equal(await f.locator('.cipher').count(), 1);
+  await round(f, 3);
   await f.reload(); await has(f, 'كفو! وصلتوا للكنز'); await kids(f, 4, true); await has(f, 'رسالة الجوال');
 }
 const [x, y, z] = await Promise.all([1, 2, 3].map(() => dev(base + '/one/'))); for (const p of [x, y, z]) await has(p, 'متزامن مع كل الأجهزة');
@@ -30,6 +35,8 @@ await type(x, 0, 'صندوق'); await has(x, 'جرّبوا بعد'); await has(y
 // كل طالب يكتب من جهاز بنفس اللحظة، وواحد يكتب كلمته في خانة غيره، وواحد كلامه ما يضيع
 await z.fill('#a3', 'حص'); await Promise.all([type(x, 1, 'خاتم'), type(y, 4, 'قارب')]); for (const p of [x, y, z]) await has(p, 'باقي 2 من 4'); assert.equal(await z.inputValue('#a3'), 'حص'); if (shots) await z.screenshot({ path: shots + '/k2.png' });
 await type(z, 3, 'نخلة'); await has(z, 'مو صحيح'); assert(!await z.isDisabled('#b4'), 'الغلط يوقف خانته بس');
+// الشفرة في الموقع: كل رمز في خانة الطالب موجود في الجدول، وحرفه يعطي الكلمة
+for (const p of [x, z]) assert.deepEqual(await p.evaluate(() => { const t = Object.fromEntries([...document.querySelectorAll('.cipher div')].map(d => [d.querySelector('path').getAttribute('d'), d.querySelector('b').textContent])); return [Object.keys(t).length, [...document.querySelectorAll('.secret')].map(s => [...s.querySelectorAll('path')].map(q => t[q.getAttribute('d')]).join(''))]; }), [30, CODES.slice(0, 4).map(c => c.word)]);
 // تغيير العدد وسط اللعب: زيادة ثم نقص
 await kids(y, 6); for (const p of [x, y]) await has(p, 'باقي 4 من 6'); if (shots) { await settings(y); await y.screenshot({ path: shots + '/k3.png' }); await y.click('[data-go=game]'); }
 await kids(y, 3); await has(z, 'باقي 1 من 3'); assert.equal(await slots(z), 3); await kids(y, 2); for (const p of [x, y, z]) await has(p, 'كملوا المرحلة الثالثة'); await kids(y, 4); await has(x, 'باقي 2 من 4'); if (!live) { down = true; await has(x, 'النت ضعيف'); }
