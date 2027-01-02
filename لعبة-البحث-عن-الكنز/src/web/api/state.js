@@ -2,7 +2,7 @@
 // التخزين مؤقت، والأجهزة نفسها تحتفظ بنسخة وترجع ترسل اللي ناقص الخادم.
 import { getCache } from '@vercel/functions';
 
-const KEYS = { '': 'game-v1', space: 'game-space-v1', one: 'game-one-v1' }, DOC = /^(cfg|run|team[0-2]|lock[0-7]|word[0-7])$/;
+const KEYS = { '': 'game-v1', space: 'game-space-v1', one: 'game-one-v1', trip: 'game-trip-v1' }, DOC = /^(cfg|run|team[0-2]|lock[0-7]|word[0-9]|word1[0-5])$/;
 const mems = {};
 const newer = (a, b) => !b || a.v > b.v || (a.v === b.v && a.by > b.by);
 

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<title>مهمة الصاروخ</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/*FONTS*/
+:root{--ink:#21184f;--gold:#ffd23f;--pink:#ff5fa2;--lime:#7be04b;--sky:#3aa0ff}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;color:var(--ink);font:500 18px/1.45 Baloo,Tahoma,sans-serif;overflow-x:clip;background:linear-gradient(#3d7bff,#7f6bff 45%,#ff8ccb) fixed}
+h1,h2,h3{font-family:Lalezar,Tahoma,sans-serif;font-weight:400;line-height:1.1;margin:0}p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer;border:0}
+:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
+.sky{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1}.sky i{position:absolute;width:5px;height:5px;border-radius:50%;background:#fff;animation:tw 2.4s infinite alternate}@keyframes tw{to{opacity:.15;transform:scale(.5)}}
+.sky b{position:absolute;border-radius:50%;animation:fl 7s ease-in-out infinite alternate}@keyframes fl{to{transform:translateY(-26px) rotate(12deg)}}
+#app{max-width:1240px;min-height:100%;margin:auto;padding:12px max(2.5vw,12px) 20px;display:flex;flex-direction:column;gap:12px}
+.top{display:flex;align-items:center;gap:10px;color:#fff}.top h1{font-size:clamp(22px,2.8vw,34px)}.sync{font-size:14px;font-weight:700;flex:1}.top button{background:#ffffff33;color:#fff;border-radius:12px;min-height:44px;padding:4px 14px;font-weight:700}.clock{font:400 26px/1 Lalezar;direction:ltr}
+.road{display:grid;grid-template-columns:repeat(7,1fr);position:relative;color:#fff;font-weight:700;font-size:14px;text-align:center}.road::before{content:'';position:absolute;top:19px;inset-inline:7%;border-top:5px dotted #ffffffaa}.road span{position:relative;display:grid;justify-items:center;gap:2px}.road em{font-style:normal;width:40px;height:40px;border-radius:50%;border:4px solid #fff;background:#6c5ce7;display:grid;place-items:center;font:400 20px/1 Lalezar}.road .ok em{background:var(--lime);color:var(--ink)}.road .now em{background:var(--gold);color:var(--ink);animation:pop 1s infinite alternate}@keyframes pop{to{transform:scale(1.18)}}
+.card{background:#fff;border:5px solid var(--ink);border-radius:34px;box-shadow:0 10px 0 #21184f55;display:grid;grid-template-columns:270px minmax(0,1fr);flex:1;overflow:hidden}
+.zo{background:#dff6c8;padding:12px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;border-inline-end:5px solid var(--ink)}.zo>svg{width:112px;flex:none;animation:bob 1.6s ease-in-out infinite alternate}@keyframes bob{to{transform:translateY(-8px) rotate(3deg)}}
+.say{background:#fff;border:3px solid var(--ink);border-radius:18px;padding:9px 13px;font-weight:700;font-size:16.5px;line-height:1.4;width:100%}.tip{background:#fff3b8}.zo .btn{width:100%}
+.btn{background:var(--gold);border:3px solid var(--ink);border-radius:16px;min-height:46px;padding:5px 22px;font-weight:700;font-size:19px;box-shadow:0 4px 0 var(--ink);transition:transform .08s,box-shadow .08s}.btn:active{transform:translateY(4px);box-shadow:none}.btn.g{background:var(--lime)}.btn.p{background:var(--pink);color:#fff}.btn.w{background:#fff}.btn:disabled{opacity:.45}
+.play{padding:14px clamp(10px,2vw,26px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}.play h2{font-size:clamp(26px,3.4vw,38px)}
+.row form.row{width:auto}.row{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}.ans{width:min(100%,260px);height:56px;border:4px solid var(--ink);border-radius:16px;text-align:center;font:400 30px/1 Lalezar;background:#fff}.msg{min-height:1.4em;font-weight:700;color:#d4213d;width:100%}
+.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-10px)}50%{transform:translateX(9px)}75%{transform:translateX(-6px)}}
+/* 1 */.paper{width:min(290px,70vw);aspect-ratio:1;perspective:2600px;display:grid;place-items:center}.paper svg{width:100%;height:100%;background:#fffdf3;border:4px solid var(--ink);border-radius:6px;direction:ltr}.paper text{font-family:Baloo;font-weight:700}input[type=range]{width:min(420px,80vw);height:44px;accent-color:var(--pink);direction:ltr}
+/* 2 */.keys{display:flex;gap:7px;flex-wrap:wrap;justify-content:center}.keys button{width:46px;height:46px;border:3px solid var(--ink);border-radius:50%;background:#fff;font:400 24px/1 Lalezar}.keys .on{background:var(--pink);color:#fff;transform:scale(1.12)}
+.tab{display:grid;grid-template-columns:repeat(14,1fr);width:100%;gap:4px}.tab div{border:2px solid var(--ink);border-radius:10px;overflow:hidden;font-weight:700;font-size:20px;line-height:1.35}.tab b{display:block;background:#e6dcff;color:#6b2fe0}.tab span{display:block}
+.kids{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px;width:100%}.kid{border:4px solid var(--c);border-radius:18px;padding:7px 8px;display:grid;gap:5px;justify-items:center;align-content:start}.kid h3{color:var(--c);font-size:20px}.kid .sec{font-weight:700;font-size:30px;line-height:1.3;color:#6b2fe0;display:flex;gap:clamp(4px,.8vw,12px)}.kid .ans{width:100%;height:46px;font-size:24px}.kid .btn{min-height:40px;font-size:17px;padding:2px 14px}.kid .msg{font-size:14px}.kid.ok{background:var(--c);color:#fff}.kid.ok h3,.kid.ok .sec{color:#fff}.kid.ok strong{font:400 30px/1.2 Lalezar}
+/* 3 */.orb{display:grid;grid-template-columns:repeat(3,auto);gap:16px 34px}.orb button{width:clamp(78px,10vw,116px);aspect-ratio:1;border-radius:50%;border:5px solid var(--ink);background:radial-gradient(circle at 34% 30%,#ffffffb0,transparent 32%),var(--c);transition:transform .1s;position:relative;font:400 40px/1 Lalezar;color:#fff}.orb .lit{transform:scale(1.2);box-shadow:0 0 0 9px #fff,0 0 44px 20px var(--c)}
+.pips{display:flex;gap:8px}.pips i{width:18px;height:18px;border-radius:50%;border:3px solid var(--ink)}.pips .on{background:var(--lime)}
+/* 4 */.rules{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}.rules p{background:#fff3b8;border:3px solid var(--ink);border-radius:14px;padding:7px 12px;font-weight:700}.wires{display:grid;gap:9px;width:100%;max-width:620px}.wires button{display:grid;grid-template-columns:92px 1fr 44px;align-items:center;gap:10px;background:none;min-height:44px;font-weight:700;font-size:19px}.wires s{height:16px;border-radius:9px;background:var(--c);border:3px solid var(--ink);position:relative}.wires .cut s{background:linear-gradient(90deg,var(--c) 43%,#fff 43% 57%,var(--c) 57%);border-style:dashed}.wires em{font:400 24px/38px Lalezar;height:44px;border:3px solid var(--ink);border-radius:50%;text-align:center}.wires .cut em{background:var(--lime)}
+/* 5 */.map{display:grid;grid-template-columns:repeat(7,1fr);direction:ltr;position:relative;width:min(100%,490px);border:5px solid var(--ink);border-radius:18px;overflow:hidden;background:#2b2270}.map>div{aspect-ratio:1;border:1px solid #ffffff26;display:grid;place-items:center;position:relative}.map svg{width:74%}.map .dot::after{content:'';position:absolute;width:16px;height:16px;border-radius:50%;background:var(--lime)}#ship{position:absolute;width:14.2857%;height:20%;transition:left .26s,top .26s;padding:6px;border:0}#ship svg{width:100%;height:100%}.pad{display:grid;grid-template-columns:repeat(3,54px);gap:6px;direction:ltr}.pad button{height:50px;border:3px solid var(--ink);border-radius:14px;background:var(--sky);color:#fff;font:700 24px/1 "DejaVu Sans",Arial}.cmds{direction:ltr;min-height:36px;font:700 21px/1.4 "DejaVu Sans",Arial;letter-spacing:4px;max-width:100%;overflow-wrap:anywhere}.fly{display:flex;gap:22px;align-items:center;justify-content:center;flex-wrap:wrap;width:100%}
+/* 6 */.try{display:grid;gap:8px}.try div{display:grid;grid-template-columns:auto 250px;gap:14px;align-items:center;font-weight:700;font-size:19px;text-align:start}.try span{display:flex;gap:6px;direction:ltr}.try i{font:400 28px/46px Lalezar;width:46px;height:46px;border-radius:12px;background:var(--ink);color:#fff;text-align:center}.try i.x,.nums .x{opacity:.28;text-decoration:line-through}.nums{display:flex;gap:7px;direction:ltr;flex-wrap:wrap;justify-content:center}.nums button{width:46px;height:46px;border-radius:12px;border:3px solid var(--ink);background:#e6dcff;font:400 24px/1 Lalezar}
+.full{flex:1;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;color:#fff}.full h2{font-size:clamp(38px,7vw,84px);text-shadow:0 5px 0 var(--ink)}.full p{font-size:clamp(20px,2.6vw,30px);font-weight:700;max-width:28em}.full .rocket{width:clamp(110px,20vh,190px)}.full .keys button{width:64px;height:64px;font-size:34px;color:var(--ink)}.full .keys .on{color:#fff}
+.boom{background:var(--pink);color:#fff;border:6px solid var(--ink);border-radius:50%;width:210px;height:210px;font:400 46px/1 Lalezar;box-shadow:0 12px 0 var(--ink);animation:pop .7s infinite alternate}
+.up{animation:up 3s ease-in forwards}@keyframes up{20%{transform:translateY(12px)}to{transform:translateY(-120vh)}}.rum{animation:rum .12s infinite alternate}@keyframes rum{to{transform:translate(4px,-3px) rotate(1.5deg)}}.alarm{position:fixed;inset:0;background:#ff2d4b;animation:al .45s infinite alternate;pointer-events:none;z-index:0}@keyframes al{from{opacity:.1}to{opacity:.5}}.full>*{position:relative;z-index:1}.in{animation:in .5s cubic-bezier(.2,1.6,.5,1)}@keyframes in{from{transform:scale(.2);opacity:0}}
+.skip{position:fixed!important;bottom:18px;inset-inline-start:18px}.bit{position:fixed!important;top:-20px;width:13px;height:19px;animation:fall 4s linear infinite;pointer-events:none}@keyframes fall{to{transform:translateY(112vh) rotate(720deg)}}
+@media(max-width:820px){.card{grid-template-columns:1fr;border-radius:24px}.zo{flex-direction:row;flex-wrap:wrap;border-inline-end:0;border-bottom:5px solid var(--ink);padding:8px 10px}.zo>svg{width:58px}.zo .say:not(.tip){width:auto;flex:1;font-size:15.5px}.zo .btn{min-height:42px;font-size:17px}.road{font-size:0}.road em{width:32px;height:32px;font-size:16px}.road::before{top:15px}.tab{grid-template-columns:repeat(7,1fr)}.kids{grid-template-columns:repeat(min(var(--n),2),minmax(0,1fr))}.rules{grid-template-columns:1fr}.try div{grid-template-columns:auto 1fr;font-size:16px}.try i{width:38px;height:38px;line-height:38px;font-size:23px}.orb{gap:14px 18px}}
+@media(prefers-reduced-motion:reduce){.sky *,.zo>svg,.alarm,.rum{animation:none!important}}
+</style></head><body><div class="sky" id="sky"></div><main id="app"></main>
+<script>
+/*DATA*/
+</script>
+<script>
+{
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], app = $('#app');
+let skew = 0; const now = () => Date.now() + skew;
+/*NORM*/
+/*SYNC*/
+// ---------- الحالة المشتركة: كل إنجاز مستند لحاله ----------
+// word0 الممطوطة، word1..6 كلمات اللاعبين، word8 الإشارات، word9 الأسلاك، word10 المسار، word11 الرمز، word12 زر الإطلاق
+const IDS = [0, null, 8, 9, 10, 11], GO = 12, LIFT = 5000;
+let docs = {}, live = false, cached = false, drawn = '', slow = false, sure = false, runWas = '', stageWas = -1;
+const db = webDb(window.KANZ_API || null), put = (k, d) => db.doc('game/' + k).set(d);
+const int = (x, a, b, d) => Number.isFinite(x) ? Math.min(b, Math.max(a, Math.round(x))) : d;
+const kids = () => int((docs.cfg || {}).kids, 1, 6, GAME.kids);
+const run = () => { const r = docs.run || {}; return { id: typeof r.id === 'string' ? r.id : 'first', at: int(r.startedAt, 0, 9e15, 0) }; };
+const mine = i => { const d = docs['word' + i]; return d && d.run === run().id && d.ok === true ? d : null; }, done = i => !!mine(i);
+const left = () => { let n = 0; for (let i = 1; i <= kids(); i++) if (!done(i)) n++; return n; };
+const stage = () => { if (!run().at) return -1; for (let s = 0; s < 6; s++) if (s === 1 ? left() : !done(IDS[s])) return s; return 6; };
+const solve = i => { if (!done(i)) put('word' + i, { run: run().id, ok: true, at: now() }); };
+const newRun = at => put('run', { id: now().toString(36) + Math.random().toString(36).slice(2, 7), used: 0, startedAt: at });
+const fly = () => { const d = mine(GO); return d ? now() - d.at : -1; };
+const fmt = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+
+let ac, mute = false; try { mute = localStorage.getItem('trip-mute') === '1'; } catch (e) {}
+function tone(f, t = 0, len = .14, type = 'triangle', vol = .14) { if (mute) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); const o = ac.createOscillator(), g = ac.createGain(), a = ac.currentTime + t; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, a); g.gain.exponentialRampToValueAtTime(.001, a + len); o.connect(g).connect(ac.destination); o.start(a); o.stop(a + len); } catch (e) {} }
+const happy = () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, i * .1, .2)), sad = () => [300, 220].forEach((f, i) => tone(f, i * .12, .16, 'sawtooth', .08)), pop = () => tone(660, 0, .08);
+
+// ---------- الرسومات ----------
+const ROCKET = '<svg class="rocket" viewBox="0 0 200 210" stroke="#21184f" stroke-width="7" stroke-linejoin="round"><path d="M76 150q-6 36 24 56 30-20 24-56z" fill="#ffb81c"/><path d="M88 152q-2 20 12 34 14-14 12-34z" fill="#fff3b0" stroke="none"/><path d="M70 104 38 136v30l36-16zM130 104l32 32v30l-36-16z" fill="#ff5fa2"/><path d="M100 8q40 38 40 90 0 32-12 54H72q-12-22-12-54 0-52 40-90z" fill="#fff"/><path d="M100 8q24 23 34 50H66q10-27 34-50z" fill="#ff5fa2"/><circle cx="100" cy="92" r="18" fill="#3aa0ff"/></svg>';
+const ZOZO = '<svg viewBox="0 0 160 170" stroke="#21184f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M52 40 38 12M108 40l14-28" fill="none"/><circle cx="37" cy="11" r="8" fill="#ffd23f"/><circle cx="123" cy="11" r="8" fill="#ffd23f"/><path d="M80 30c44 0 62 32 58 72-3 36-22 56-58 56s-55-20-58-56C18 62 36 30 80 30z" fill="#7be04b"/><circle cx="48" cy="80" r="17" fill="#fff"/><circle cx="80" cy="64" r="17" fill="#fff"/><circle cx="112" cy="80" r="17" fill="#fff"/><g fill="#21184f" stroke="none"><circle cx="50" cy="82" r="7"/><circle cx="80" cy="67" r="7"/><circle cx="110" cy="82" r="7"/></g><path d="M52 112q28 28 56 0-28 8-56 0z" fill="#ff5fa2"/></svg>';
+const PIC = { '#': '<svg viewBox="0 0 50 50"><path d="M25 4 42 12l5 17-12 16-20 1L3 30 8 11z" fill="#a98d7c" stroke="#21184f" stroke-width="3"/><circle cx="19" cy="20" r="5" fill="#7d6558"/><circle cx="32" cy="31" r="6" fill="#7d6558"/></svg>', '*': '<svg viewBox="0 0 50 50"><rect x="12" y="12" width="26" height="33" rx="6" fill="#ffd23f" stroke="#fff" stroke-width="3"/><path d="M19 12V5h12v7" fill="none" stroke="#fff" stroke-width="4"/><path d="M27 18 19 31h6l-2 10 9-14h-6z" fill="#21184f"/></svg>', G: '<svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="16" fill="#ff5fa2" stroke="#fff" stroke-width="3"/><path d="M4 32q20 10 42-14" fill="none" stroke="#ffd23f" stroke-width="5" stroke-linecap="round"/></svg>' };
+const bits = () => Array.from({ length: 44 }, (_, i) => `<span class="bit" style="left:${(i * 37) % 100}%;background:${['#ffd23f', '#7be04b', '#ff5fa2', '#3aa0ff', '#fff'][i % 5]};animation-delay:${-(i * .37) % 4}s"></span>`).join('');
+$('#sky').innerHTML = Array.from({ length: 46 }, (_, i) => `<i style="left:${(i * 61) % 100}%;top:${(i * 37) % 100}%;animation-delay:${-(i % 9) * .3}s"></i>`).join('') + [['6%', '64%', 120, '#ffd23f'], ['88%', '16%', 86, '#7be04b'], ['80%', '78%', 150, '#ff7ab8'], ['20%', '8%', 54, '#5fe0ff']].map(([x, y, s, c], i) => `<b style="left:${x};top:${y};width:${s}px;height:${s}px;background:radial-gradient(circle at 32% 30%,#ffffff99,transparent 34%),${c};animation-delay:${-i * 2}s"></b>`).join('');
+
+// ---------- شغل كل جهاز لحاله ----------
+let L; const fresh = () => { L = { hint: 0, cheer: false, tilt: 0, turn: 0, key: 1, round: 0, got: [], busy: false, lit: -1, cuts: [], cmds: [], ship: null, fuel: [], note: '', msgs: {}, out: new Set(), intro: -1, skip: false }; }; fresh();
+const resetStage = () => { const { skip } = L; fresh(); L.skip = skip; };
+
+// ---------- المقدمة ----------
+const INTRO = [
+  [3600, () => `${ROCKET}<h2 class="in">يا طاقم الصاروخ!</h2><p>عندكم مهمة فضائية سرية. جاهزين؟</p>`, () => [392, 523, 659].forEach((f, i) => tone(f, i * .18, .3))],
+  [1000, () => `<div class="rum">${ROCKET}</div><h2 class="in">3</h2>`, () => tone(440, 0, .3)], [1000, () => `<div class="rum">${ROCKET}</div><h2 class="in">2</h2>`, () => tone(440, 0, .3)], [1000, () => `<div class="rum">${ROCKET}</div><h2 class="in">1</h2>`, () => tone(440, 0, .3)],
+  [3000, () => `<div class="up">${ROCKET}</div><h2 class="in">انطلاااق!</h2>`, () => { for (let i = 0; i < 24; i++) tone(120 + i * 38, i * .1, .2, 'sawtooth', .06); }],
+  [3600, () => `<div class="alarm"></div><div class="rum">${ROCKET}</div><h2 class="in">أوه لا!</h2><p>نيزك ضرب الصاروخ، وتعطلت 6 أشياء!</p>`, () => { for (let i = 0; i < 6; i++) tone(i % 2 ? 620 : 880, i * .35, .3, 'square', .07); }],
+  [4200, () => `<div class="in" style="width:170px">${ZOZO}</div><h2>أنا زوزو!</h2><p>ميكانيكي الفضاء. كل لغز تحلونه يصلح قطعة من الصاروخ.</p>`, () => [700, 900, 800, 1100].forEach((f, i) => tone(f, i * .12, .12))],
+  [3800, () => `<div class="in">${ROCKET}</div><h2>هدفكم: كوكب الكنز!</h2><p>ولو علقتوا، عندي لكم تلميحات.</p>`, happy]];
+const TOTAL = INTRO.reduce((a, x) => a + x[0], 0);
+const introAt = () => { if (stage() !== 0 || L.skip) return -1; let t = now() - run().at; if (t >= TOTAL) return -1; for (let i = 0; i < INTRO.length; i++) { if (t < INTRO[i][0]) return i; t -= INTRO[i][0]; } return -1; };
+
+// ---------- المراحل ----------
+const box = (i, label, num) => `<form class="row" data-slot="${i}"><input class="ans" id="a${i}" aria-label="${label}" ${num ? 'inputmode="numeric"' : ''} maxlength="30" autocomplete="off" autocorrect="off" spellcheck="false"><button class="btn g">جرّبوا</button><div class="msg" id="m${i}" role="status"></div></form>`;
+const P = [
+  () => `<div class="paper"><svg id="sheet" viewBox="0 0 182 182"><g transform="${T1}"><text font-size="40" direction="rtl" text-anchor="middle">${TILT.a}</text></g><g transform="${T2}"><text font-size="40" direction="rtl" text-anchor="middle">${TILT.b}</text></g></svg></div><label class="row"><b>ميلوا الورقة</b><input type="range" id="tilt" min="0" max="81" value="${L.tilt}"></label><div class="row"><button class="btn" id="turn">لف الورقة ↻</button></div><div class="row"><b>مين الكوكب؟</b>${box(0, 'اسم الكوكب')}</div>`,
+  () => `<div class="row"><b>رقم المفتاح:</b><div class="keys" id="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-key="${n}">${n}</button>`).join('')}</div></div><div class="tab" id="tab"></div><div class="kids" style="--n:${kids()}">${WORDS.slice(0, kids()).map((w, k) => { const i = k + 1, ok = done(i); return `<div class="kid ${ok ? 'ok' : ''}" style="--c:${COLORS[k]}"><h3>لاعب ${i}</h3><div class="sec">${[...w].map(c => `<span>${ABC[(ABC.indexOf(c) + KEY.n) % 28]}</span>`).join('')}</div>${ok ? `<strong>${w}</strong>` : box(i, 'كلمة لاعب ' + i)}</div>`; }).join('')}</div>`,
+  () => `<h2>الجولة <span id="rd"></span> من ${SONG.length}</h2><div class="orb">${WIRES.map(([n, c], i) => `<button data-orb="${i}" style="--c:${c}" aria-label="كوكب ${n}"></button>`).join('')}</div><div class="pips" id="pips"></div><div class="row"><button class="btn p" id="listen">اسمعوا الإشارة</button></div><div class="msg" id="note" role="status"></div>`,
+  () => `<div class="rules">${RULES.map(r => `<p>${r}</p>`).join('')}</div><div class="wires">${WIRES.map(([n, c], i) => `<button data-wire="${i}" style="--c:${c}"><span>${n}</span><s></s><em></em></button>`).join('')}</div><div class="msg" id="note" role="status"></div>`,
+  () => `<div class="fly"><div class="map" id="map">${MAP.map((r, y) => [...r].map((c, x) => `<div data-c="${x},${y}">${PIC[c] || ''}</div>`).join('')).join('')}<div id="ship">${ROCKET}</div></div><div style="display:grid;gap:10px;justify-items:center"><div class="pad"><span></span><button data-m="U" aria-label="فوق">↑</button><span></span><button data-m="L" aria-label="يسار">←</button><button data-m="D" aria-label="تحت">↓</button><button data-m="R" aria-label="يمين">→</button></div><div class="row"><button class="btn g" id="fly">شغّلوا!</button><button class="btn w" id="undo">مسح</button></div></div></div><div class="cmds" id="cmds"></div><div class="msg" id="note" role="status"></div>`,
+  () => `<div class="try">${CODE.tries.map(t => `<div><span>${[...t].map(d => `<i data-d="${d}">${d}</i>`).join('')}</span><p>${SAID[score(t)]}</p></div>`).join('')}</div><p><b>اشطبوا الأرقام المستحيلة:</b></p><div class="nums">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => `<button data-out="${d}">${d}</button>`).join('')}</div><div class="row"><b>رمز الإطلاق:</b>${box(11, 'رمز الإطلاق', 1)}</div>`];
+const score = g => [...g].filter(d => CODE.n.includes(d)).length + '' + [...g].filter((d, i) => CODE.n[i] === d).length;
+const SAID = { '00': 'كلها غلط', 11: 'رقم واحد صح، وفي مكانه', 10: 'رقم واحد صح، بس مكانه غلط', 20: 'رقمين صح، بس مكانهم غلط' };
+const ARROW = { U: '↑', D: '↓', L: '←', R: '→' }, STEP = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] }, S0 = (() => { for (let y = 0; y < MAP.length; y++) { const x = MAP[y].indexOf('S'); if (x >= 0) return [x, y]; } })(), FUEL = MAP.join('').split('*').length - 1;
+const hintText = s => { let t = HINTS[s][L.hint - 1]; if (L.hint === 3) { if (s === 1) t += WORDS.slice(0, kids()).join('، ') + '.'; if (s === 2) t += SONG[L.round].map(x => x + 1).join('، ') + '.'; if (s === 3) t += ORDER.map(i => WIRES[i][0]).join('، ') + '.'; } return t; };
+
+function view() {
+  if (!live) return `<div class="full">${ROCKET}<h2>مهمة الصاروخ</h2><p>${slow ? 'الاتصال متأخر. تأكدوا من النت وحدّثوا الصفحة.' : 'نجهز الصاروخ...'}</p></div>`;
+  const s = stage();
+  if (s < 0) return `<div class="full">${ROCKET}<h2>مهمة الصاروخ</h2><p>كم واحد بيلعب؟</p><div class="keys">${[1, 2, 3, 4, 5, 6].map(n => `<button data-kids="${n}" class="${n === kids() ? 'on' : ''}">${n}</button>`).join('')}</div><button class="btn g" id="begin" style="font-size:30px;padding:10px 44px">ابدأوا المهمة!</button></div>`;
+  const n = introAt(); if (n >= 0) return `<div class="full">${INTRO[n][1]()}<button class="btn w skip" id="skip">تخطي</button></div>`;
+  if (s === 6) { const f = fly();
+    if (f < 0) return `<div class="full"><h2>الصاروخ تصلح!</h2><p>كل القطع شغالة. اضغطوا الزر الكبير، وعدّوا كلكم مع بعض!</p><button class="boom" id="launch">إطلاق!</button></div>`;
+    if (f < LIFT) return `<div class="full"><div class="rum">${ROCKET}</div><h2 class="in">${Math.ceil((LIFT - f) / 1000)}</h2></div>`;
+    if (f < LIFT + 3000) return `<div class="full"><div class="up">${ROCKET}</div><h2 class="in">انطلاااق!</h2></div>`;
+    return `<div class="full"><div class="row"><div style="width:150px">${ZOZO}</div>${PIC.G.replace('<svg', '<svg width="190"')}</div><h2 class="in">كفو! وصلتوا لكوكب الكنز</h2><p>أنتم أحسن طاقم في المجرة! خلصتوا المهمة في ${fmt(mine(GO).at - run().at)} دقيقة.</p><button class="btn g" id="again" style="font-size:24px">العبوا من جديد</button></div>${bits()}`; }
+  const top = `<div class="top"><h1>${GAME.title}</h1><span class="sync" id="sync" role="status"></span><span class="clock" id="clock"></span><button id="mute">${mute ? 'شغّل الصوت' : 'اكتم الصوت'}</button><button id="reset">${sure ? 'متأكدين؟' : 'من جديد'}</button></div><div class="road">${[...PARTS, 'كوكب الكنز'].map((p, i) => `<span class="${i < s ? 'ok' : i === s ? 'now' : ''}"><em>${i < s ? '✓' : i === 6 ? '★' : i + 1}</em>${p}</span>`).join('')}</div>`;
+  if (L.cheer) return top + `<div class="full"><div class="in" style="width:150px">${ZOZO}</div><h2 class="in">أحسنتم!</h2><p>صلحتوا ${PARTS[s - 1]}! باقي ${6 - s === 1 ? 'قطعة وحدة' : 6 - s === 2 ? 'قطعتين' : 6 - s + ' قطع'}.</p><button class="btn g" id="next" style="font-size:25px">المرحلة ${s + 1}: ${NAMES[s]}</button></div>${bits()}`;
+  return top + `<div class="card"><aside class="zo">${ZOZO}<p class="say">${SAY[s]}</p>${s === 1 ? `<p class="say">${KEY.q}</p>` : ''}${L.hint ? `<p class="say tip">${hintText(s)}</p>` : ''}${L.hint < 3 ? `<button class="btn" id="hint">${L.hint ? 'تلميح ثاني' : 'عطنا تلميح'} (${L.hint}/3)</button>` : '<button class="btn g" id="apply">طبّقوا الحل</button>'}</aside><section class="play" id="play">${P[s]()}</section></div>`;
+}
+const sig = () => { const s = live ? stage() : -9, f = s === 6 ? fly() : -1; return JSON.stringify([s, slow, kids(), s === 0 ? introAt() : 0, L.cheer, L.hint, L.hint === 3 && s === 2 ? L.round : 0, sure, mute, s === 1 ? WORDS.map((_, i) => done(i + 1)) : 0, f < 0 ? -1 : f < LIFT ? Math.ceil((LIFT - f) / 1000) : f < LIFT + 3000 ? 10 : 11]); };
+function draw() {
+  const k = sig(); if (k === drawn) return; drawn = k;
+  const vals = $$('.ans').map(x => [x.id, x.value]), id = document.activeElement && document.activeElement.id;
+  app.innerHTML = view(); vals.forEach(([i, v]) => { const x = document.getElementById(i); if (x) x.value = v; }); if (id && document.getElementById(id)) document.getElementById(id).focus({ preventScroll: true });
+  const n = live ? introAt() : -1; if (n >= 0 && n !== L.intro) { L.intro = n; INTRO[n][2](); }
+  const f = live && stage() === 6 ? fly() : -1; if (f >= 0) { if (f < LIFT) tone(440, 0, .3); else if (f < LIFT + 3000) INTRO[4][2](); else happy(); }
+  paint();
+}
+function paint() {
+  const sheet = $('#sheet'); if (sheet) sheet.style.transform = `rotateX(${L.tilt}deg) rotate(${L.turn}deg)`;
+  const tab = $('#tab'); if (tab) { $$('[data-key]').forEach(b => b.classList.toggle('on', +b.dataset.key === L.key)); if (tab.dataset.k !== String(L.key)) tab.dataset.k = L.key, tab.innerHTML = ABC.map((c, j) => `<div><b>${c}</b><span>${ABC[(j - L.key + 28) % 28]}</span></div>`).join(''); }
+  if ($('#rd')) { $('#rd').textContent = L.round + 1; $$('[data-orb]').forEach((b, i) => { b.classList.toggle('lit', L.lit === i); b.textContent = L.hint > 1 ? i + 1 : ''; }); $('#pips').innerHTML = SONG[L.round].map((_, i) => `<i class="${i < L.got.length ? 'on' : ''}"></i>`).join(''); $('#listen').disabled = L.busy; }
+  $$('[data-wire]').forEach((b, i) => { const k = L.cuts.indexOf(i); b.classList.toggle('cut', k >= 0); b.querySelector('em').textContent = k >= 0 ? k + 1 : ''; });
+  if ($('#map')) { const [x, y] = L.ship || S0, sh = $('#ship'); sh.style.left = x / 7 * 100 + '%'; sh.style.top = y / 5 * 100 + '%'; $('#cmds').textContent = L.cmds.map(c => ARROW[c]).join(' '); $('#fly').disabled = L.busy;
+    const dots = new Set(); if (L.hint > 1) { let [a, b] = S0; for (const c of L.hint === 2 ? WAY.slice(0, 7) : WAY) { a += STEP[c][0]; b += STEP[c][1]; dots.add(a + ',' + b); } } $$('[data-c]').forEach(d => { d.classList.toggle('dot', dots.has(d.dataset.c)); if (d.firstElementChild) d.firstElementChild.style.opacity = L.fuel.includes(d.dataset.c) ? 0 : 1; }); }
+  $$('[data-d]').forEach(e => e.classList.toggle('x', L.out.has(e.dataset.d))); $$('[data-out]').forEach(e => e.classList.toggle('x', L.out.has(e.dataset.out)));
+  const nt = $('#note'); if (nt && nt.textContent !== L.note) nt.textContent = L.note; $$('.msg[id^=m]').forEach(m => { const t = L.msgs[m.id.slice(1)] || ''; if (m.textContent !== t) m.textContent = t; });
+  const y = $('#sync'); if (y) { const bad = window.KANZ_API && (cached || navigator.onLine === false); y.textContent = !window.KANZ_API ? '' : bad ? 'النت ضعيف، نحفظ أول ما يرجع' : ''; } const c = $('#clock'); if (c) c.textContent = fmt(now() - run().at);
+}
+setInterval(() => { draw(); paint(); }, 200);
+db.collection('game').onSnapshot(q => {
+  cached = q.metadata.fromCache; if (!live && cached) return; docs = Object.fromEntries(q.docs.map(x => [x.id, x.data()])); const s = stage(), r = run().id;
+  if (!live) { live = true; if (now() - run().at > TOTAL) L.skip = true; } else if (r !== runWas) { fresh(); sure = false; } else if (s > stageWas && stageWas >= 0) { resetStage(); L.skip = true; L.cheer = s < 6; happy(); } else if (s !== stageWas) resetStage();
+  stageWas = s; runWas = r; draw();
+});
+setTimeout(() => { slow = true; draw(); }, 12000);
+
+// ---------- اللعب ----------
+const shake = () => { const p = $('#play'); if (p) { p.classList.remove('shake'); void p.offsetWidth; p.classList.add('shake'); } };
+const oops = t => { L.note = t; sad(); shake(); paint(); };
+const is = (v, w) => [v, ...String(v).split(/\s+/)].map(norm).filter(Boolean).includes(norm(w));
+app.addEventListener('submit', e => {
+  e.preventDefault(); const i = +e.target.dataset.slot, x = $('#a' + i), v = x.value; if (!v.trim()) return; let hit = -1;
+  if (i === 0) hit = is(v, TILT.word) ? 0 : -1; else if (i === 11) hit = flat(v).replace(/\D/g, '') === CODE.n ? 11 : -1; else hit = WORDS.slice(0, kids()).findIndex(w => is(v, w)) + 1 || -1;
+  x.value = ''; if (hit < 0) { L.msgs[i] = 'مو هذي! جرّبوا مرة ثانية'; sad(); shake(); return paint(); } L.msgs[i] = ''; pop(); solve(hit);
+});
+function listen() { if (L.busy) return; L.busy = true; L.got = []; L.note = ''; const me = L, gap = L.hint ? 900 : 620, q = SONG[L.round]; q.forEach((o, i) => { setTimeout(() => { if (L !== me) return; L.lit = o; tone(330 + o * 90, 0, .4); paint(); }, 300 + i * gap); setTimeout(() => { if (L !== me) return; L.lit = -1; paint(); }, 300 + i * gap + gap * .65); }); setTimeout(() => { if (L !== me) return; L.busy = false; L.note = 'دوركم!'; paint(); }, 300 + q.length * gap); paint(); }
+function orb(i) { if (L.busy) return; if (!L.note && !L.got.length) return oops('اضغطوا «اسمعوا الإشارة» أول'); tone(330 + i * 90, 0, .3); L.lit = i; const me = L; setTimeout(() => { if (L === me) { L.lit = -1; paint(); } }, 220); const q = SONG[L.round]; if (q[L.got.length] !== i) { L.got = []; return oops('قريبين! اسمعوها مرة ثانية'); } L.got.push(i); L.note = ' ';
+  if (L.got.length === q.length) { if (L.round === SONG.length - 1) return solve(8); L.round++; L.got = []; L.note = 'ممتاز! الجولة اللي بعدها'; pop(); L.busy = true; setTimeout(() => { if (L === me) { L.busy = false; listen(); } }, 1100); } paint(); }
+function wire(i) { if (L.cuts.includes(i)) return; if (ORDER[L.cuts.length] !== i) { L.cuts = []; return oops('شرارة! رجعت الأسلاك. راجعوا القواعد'); } L.cuts.push(i); L.note = ''; tone(500 + 80 * L.cuts.length, 0, .15, 'square', .07); paint(); if (L.cuts.length === ORDER.length) solve(9); }
+function flyShip() { if (L.busy) return; if (!L.cmds.length) return oops('حطوا أسهم أول'); L.busy = true; L.note = ''; L.ship = [...S0]; L.fuel = []; const me = L, q = [...L.cmds]; paint();
+  const stop = t => { L.busy = false; oops(t); setTimeout(() => { if (L === me && !L.busy) { L.ship = [...S0]; L.fuel = []; paint(); } }, 900); };
+  const go = () => { if (L !== me) return; if (!q.length) return stop('وقفت المركبة بالنص! زيدوا أسهم'); const [dx, dy] = STEP[q.shift()], x = L.ship[0] + dx, y = L.ship[1] + dy, c = (MAP[y] || '')[x]; if (!c) return stop('طلعتوا برا الخريطة!'); L.ship = [x, y]; tone(420, 0, .07); paint(); if (c === '#') return stop('بووم! نيزك'); if (c === '*' && !L.fuel.includes(x + ',' + y)) { L.fuel.push(x + ',' + y); tone(1000, 0, .2); }
+    if (c === 'G') { if (L.fuel.length < FUEL) return stop(`باقي وقود ما خذتوه! خذتوا ${L.fuel.length} من ${FUEL}`); L.busy = false; return solve(10); } setTimeout(go, 300); }; setTimeout(go, 250); }
+app.addEventListener('input', e => { if (e.target.id === 'tilt') { L.tilt = +e.target.value; paint(); } });
+app.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset, s = stage();
+  if (d.kids) { put('cfg', { kids: +d.kids }); pop(); } else if (b.id === 'begin' || b.id === 'again') { fresh(); newRun(b.id === 'begin' ? now() : 0); pop(); }
+  else if (b.id === 'skip') L.skip = true; else if (b.id === 'next') L.cheer = false; else if (b.id === 'mute') { mute = !mute; try { localStorage.setItem('trip-mute', mute ? '1' : '0'); } catch (x) {} }
+  else if (b.id === 'reset') { if (sure) { sure = false; newRun(0); } else { sure = true; setTimeout(() => { sure = false; }, 4000); } }
+  else if (b.id === 'hint') { L.hint = Math.min(3, L.hint + 1); pop(); } else if (b.id === 'apply') { if (s === 1) { for (let i = 1; i <= kids(); i++) solve(i); } else if (s >= 0 && s < 6) solve(IDS[s]); }
+  else if (b.id === 'launch') solve(GO); else if (b.id === 'turn') { L.turn = L.turn ? 0 : 90; L.tilt = 0; $('#tilt').value = 0; pop(); } else if (d.key) { L.key = +d.key; pop(); }
+  else if (b.id === 'listen') listen(); else if (d.orb) orb(+d.orb); else if (d.wire) wire(+d.wire); else if (d.m) { if (!L.busy && L.cmds.length < 26) { L.cmds.push(d.m); pop(); } } else if (b.id === 'undo') { if (!L.busy) L.cmds.pop(); } else if (b.id === 'fly') flyShip();
+  else if (d.out) L.out.has(d.out) ? L.out.delete(d.out) : L.out.add(d.out);
+  draw(); paint();
+});
+draw();
+}
+</script></body></html>

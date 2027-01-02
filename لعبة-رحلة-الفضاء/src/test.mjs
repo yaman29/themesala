@@ -1,0 +1,32 @@
+// node test.mjs [رابط]  ← يلعب المهمة كاملة بالحلول الصح، ويجرب الغلط والتلميحات وجهازين وكل المقاسات
+import http from 'http'; import fs from 'fs'; import assert from 'assert'; import { createRequire, registerHooks } from 'module';
+const require = createRequire(import.meta.url), { chromium } = require('playwright'), D = require('./data.js'), W = new URL('../../لعبة-البحث-عن-الكنز/src/web/', import.meta.url); let base = process.argv[2]; const live = !!base, store = {};
+if (!live) { globalThis.__cache = { get: async k => structuredClone(store[k]), set: async (k, v) => { store[k] = structuredClone(v); } }; registerHooks({ resolve: (s, c, n) => s === '@vercel/functions' ? { url: 'data:text/javascript,export const getCache=()=>globalThis.__cache', shortCircuit: true } : n(s, c) });
+  const h = (await import(new URL('api/state.js', W))).default; http.createServer((q, r) => { if (!q.url.startsWith('/api/state')) { r.setHeader('Content-Type', 'text/html'); return r.end(fs.readFileSync(new URL('trip/index.html', W))); } let b = ''; q.on('data', x => b += x).on('end', () => { r.status = c => (r.statusCode = c, r); r.json = o => { r.setHeader('Content-Type', 'application/json'); r.end(JSON.stringify(o)); }; q.body = b; h(q, r); }); }).listen(4199); base = 'http://localhost:4199'; }
+const b = await chromium.launch(), er = [], dev = async (v = { width: 1280, height: 720 }) => { const p = await (await b.newContext({ viewport: v })).newPage(); p.on('pageerror', e => er.push(e.message)); await p.goto(base + '/trip/'); return p; };
+const has = (p, t, ms = 9000) => p.waitForFunction(t => document.body.innerText.includes(t), t, { timeout: ms }).catch(async () => { throw Error('ما ظهر: ' + t + ' | ' + (await p.innerText('body')).slice(0, 260)); });
+const type = async (p, i, v) => { await p.fill('#a' + i, v); await p.press('#a' + i, 'Enter'); }, both = f => Promise.all([x, y].map(f)), fit = async (p, n) => assert(await p.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth), 'المقاس ' + n);
+const click = (p, s) => p.click(s, { force: true });
+const [x, y] = await Promise.all([dev(), dev({ width: 390, height: 780 })]); await both(p => has(p, 'مهمة الصاروخ')); await x.waitForTimeout(300);
+if (!await x.$('#begin')) { if (await x.$('#skip')) await click(x, '#skip'); await x.waitForTimeout(300); if (await x.$('#again')) await click(x, '#again'); else { await click(x, '#reset'); await has(x, 'متأكدين؟'); await click(x, '#reset'); } await x.waitForSelector('#begin'); } await y.waitForSelector('#begin');
+await click(x, '[data-kids="3"]'); await y.waitForFunction(() => document.querySelector('[data-kids="3"]').classList.contains('on')); await click(x, '#begin'); await has(x, 'يا طاقم الصاروخ'); await has(y, 'تخطي'); await both(p => click(p, '#skip'));
+// 1 الممطوطة: غلط، ثم التلميحات، ثم الصح
+await has(x, 'ميلوا الورقة'); await fit(x, 1); await type(x, 0, 'المريخ'); await has(x, 'مو هذي'); for (const t of D.HINTS[0]) { await click(x, '#hint'); await has(x, t); } await type(x, 0, 'زحل'); await both(p => has(p, 'صلحتوا نافذة المركبة')); await both(p => click(p, '#next'));
+// 2 الشفرة: جدول المفتاح الصح يفك كل الكلمات، وجهازين يكتبون
+await click(y, '[data-key="5"]'); assert.deepEqual(await y.evaluate(() => { const t = Object.fromEntries([...document.querySelectorAll('.tab div')].map(d => [d.children[0].textContent, d.children[1].textContent])); return [...document.querySelectorAll('.sec')].map(s => [...s.children].map(c => t[c.textContent]).join('')); }), D.WORDS.slice(0, 3)); await fit(x, 2);
+await Promise.all([type(x, 1, 'كواكب'), type(y, 3, 'الشهاب')]); await has(x, 'شهاب'); await type(x, 1, 'صاروخ'); await both(p => has(p, 'صلحتوا جهاز الاتصال')); await both(p => click(p, '#next'));
+// 3 الإشارات: قبل السماع، وغلط، ثم كل الجولات
+await click(x, '[data-orb="0"]'); await has(x, 'اسمعوا الإشارة» أول'); await click(x, '#listen'); await has(x, 'دوركم'); await click(x, '[data-orb="5"]'); await has(x, 'قريبين'); await click(x, '#listen'); await fit(x, 3);
+for (const s of D.SONG) { await has(x, 'دوركم', 12000); for (const o of s) { await click(x, `[data-orb="${o}"]`); await x.waitForTimeout(60); } } await both(p => has(p, 'صلحتوا الرادار')); await both(p => click(p, '#next'));
+// 4 الأسلاك
+await click(x, '[data-wire="0"]'); await has(x, 'شرارة'); await fit(x, 4); for (const w of D.ORDER) await click(x, `[data-wire="${w}"]`); await both(p => has(p, 'صلحتوا الكهرباء')); await both(p => click(p, '#next'));
+// 5 النيازك: تصادم، وطلوع برا، وبدون وقود، ثم الصح
+const go = async s => { for (const c of s) await click(x, `[data-m="${c}"]`); await click(x, '#fly'); }, wipe = async n => { await x.waitForTimeout(1000); for (let i = 0; i < n; i++) await click(x, '#undo'); };
+await go('U'); await has(x, 'بووم'); await wipe(1); await go('L'); await has(x, 'برا الخريطة'); await wipe(1); await go('R'); await has(x, 'وقفت المركبة'); await wipe(1); await fit(x, 5); await go(D.WAY); await both(p => has(p, 'صلحتوا الدفة', 12000)); await both(p => click(p, '#next'));
+// 6 الرمز
+await type(x, 11, '427'); await has(x, 'مو هذي'); await click(x, '[data-out="9"]'); assert.equal(await x.locator('.try .x').count(), 1); await fit(x, 6); await type(y, 11, '٤٧٢'); await both(p => has(p, 'الصاروخ تصلح')); await click(y, '#launch'); await both(p => has(p, 'انطلاااق', 12000)); await both(p => has(p, 'كفو! وصلتوا لكوكب الكنز', 12000));
+// إعادة بدون إشراف، وكل مرحلة تنحل بالتلميحات بس، مع 6 لاعبين
+await click(y, '#again'); await both(p => p.waitForSelector('#begin')); await click(x, '[data-kids="6"]'); await click(x, '#begin'); await x.waitForSelector('#skip'); await click(x, '#skip');
+for (let s = 0; s < 6; s++) { await x.waitForSelector('#hint'); if (s === 1) await fit(x, '6 لاعبين'); for (let i = 0; i < 3; i++) { await x.waitForSelector('#hint'); await click(x, '#hint'); await x.waitForTimeout(40); } await click(x, '#apply'); if (s < 5) { await x.waitForSelector('#next'); await click(x, '#next'); } } await has(x, 'الصاروخ تصلح'); await x.reload(); await has(x, 'الصاروخ تصلح');
+await click(x, '#launch'); await has(x, 'كفو!', 14000); await click(x, '#again'); await x.waitForSelector('#begin'); await y.waitForSelector('#begin'); await x.waitForTimeout(1500); assert(await y.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+assert.deepEqual(er, []); if (!live) assert.deepEqual(Object.keys(store), ['game-trip-v1']); console.log('المهمة سليمة'); process.exit(0);
